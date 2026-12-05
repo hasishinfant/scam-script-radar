@@ -6,6 +6,7 @@ import { getSignal, STAGES } from '../engine/script';
 import { MAX_TEXT_LENGTH } from '../engine/text';
 import type { RadarResult } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
+import { CALLER_LINES, type CallLine } from './PhoneMock';
 
 interface Message {
   id: number;
@@ -19,6 +20,8 @@ interface Props {
   helperMode: boolean;
   onReport: (outcome: CheckOutcome) => void;
   onChecklist: () => void;
+  /** Reports the live result and simulated call transcript (for the phone view). */
+  onUpdate?: (result: RadarResult, lines: CallLine[]) => void;
 }
 
 const pill =
@@ -46,7 +49,8 @@ function reactions(prev: RadarResult, next: RadarResult): Message[] {
   return out;
 }
 
-export function Coach({ helperMode, onReport, onChecklist }: Props) {
+export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
+  const [lines, setLines] = useState<CallLine[]>([]);
   const [signals, setSignals] = useState<string[]>([]);
   const [asked, setAsked] = useState<string[]>([]);
   const [quotes, setQuotes] = useState<string[]>([]);
@@ -73,6 +77,10 @@ export function Coach({ helperMode, onReport, onChecklist }: Props) {
   }, [messages, question]);
 
   useEffect(() => {
+    onUpdate?.(result, lines);
+  }, [result, lines, onUpdate]);
+
+  useEffect(() => {
     if (stopOpen) stopHeadingRef.current?.focus();
   }, [stopOpen]);
 
@@ -87,6 +95,8 @@ export function Coach({ helperMode, onReport, onChecklist }: Props) {
 
   const answer = (q: CoachQuestion, o: CoachOption) => {
     setAsked((a) => [...a, q.id]);
+    const heard = o.signals.filter((id) => CALLER_LINES[id] && !signals.includes(id)).map((id) => ({ who: 'caller' as const, text: CALLER_LINES[id] }));
+    if (heard.length) setLines((l) => [...l, ...heard.slice(0, 1)]);
     const said = [msg({ from: 'coach', text: q.ask }), msg({ from: 'user', text: o.label })];
     apply(o.signals, said, o.signals.length === 0 ? [msg({ from: 'coach', tone: 'warn', text: q.warnAhead })] : []);
   };
@@ -112,6 +122,7 @@ export function Coach({ helperMode, onReport, onChecklist }: Props) {
             })
           : msg({ from: 'coach', text: 'I could not match that to the scam script. Try answering the questions below.', note: how });
       apply(found, [msg({ from: 'user', text: said })], [reply]);
+      setLines((l) => [...l, { who: 'caller', text: said }]);
       setText('');
     } finally {
       setBusy(false);

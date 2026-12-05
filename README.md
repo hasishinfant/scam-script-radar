@@ -68,6 +68,7 @@ Inputs: chips the user taps + optional free text
    - A **live radar** (`LiveRadar.tsx`) lights up the 6 script stages as answers come in, with a danger meter and "Next they will try: …" updating instantly.
    - The moment a contradiction appears (e.g. courier → "police" hand-off), a **STOP alert** interrupts with the fact and the exit line.
    - Free text ("type what the caller said") goes through Gemini + rules, and the coach replies with what it noticed, quoting the caller's own words.
+   - On wide screens a **simulated phone** shows the call transcript as the radar reads it, with the caller's number and a note that caller ID can be faked: the radar judges the words, not the number. The home screen plays an example call so a first-time user sees how the scam unfolds.
    - A plain checklist is still available for users who prefer it.
 4. **Practice a scam call** (`src/engine/practice.ts`, `src/components/Practice.tsx`): a 2-minute rehearsal where the app plays the scammer through all 6 stages ("This is FedEx…", "I am transferring you to Inspector Sharma…", "You are under digital arrest…"). The user picks a reply; every choice gets feedback backed by the same cited facts, the radar shows how deep the scam has gone, and the user ends with a score and shareable rules. It builds the reflex *before* the real call, which matters most for elderly and first-time users.
 3. **Result**:

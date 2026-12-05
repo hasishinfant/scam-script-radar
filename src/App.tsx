@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { checkCall, type CheckOutcome } from './api';
 import { Coach } from './components/Coach';
 import { LiveRadar } from './components/LiveRadar';
 import { Practice } from './components/Practice';
+import { CALLER_LINES, PhoneMock, type CallLine } from './components/PhoneMock';
 import { RadarResult } from './components/RadarResult';
 import { SignalPicker } from './components/SignalPicker';
 import { analyze } from './engine/radar';
@@ -14,6 +15,22 @@ const primaryButton =
   'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-60';
 
 const IDLE = analyze([]);
+const DEMO = ['parcel_illegal', 'transfer_to_officer', 'video_call', 'accuses_crime', 'digital_arrest', 'transfer_money'];
+
+/** Home-screen demo: plays a typical digital-arrest call on the phone, one line every few seconds. */
+function useDemoCall(active: boolean) {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setStep((n) => (n + 1) % (DEMO.length + 2)), 2600);
+    return () => clearInterval(t);
+  }, [active]);
+  const shown = DEMO.slice(0, Math.min(step, DEMO.length));
+  return {
+    result: analyze(shown),
+    lines: shown.map((id): CallLine => ({ who: 'caller', text: CALLER_LINES[id] })),
+  };
+}
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -23,6 +40,11 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<CheckOutcome | null>(null);
   const [coachKey, setCoachKey] = useState(0);
+  const [phone, setPhone] = useState<{ result: typeof IDLE; lines: CallLine[] }>({ result: IDLE, lines: [] });
+  const onUpdate = useCallback((result: typeof IDLE, lines: CallLine[]) => setPhone({ result, lines }), []);
+  const demo = useDemoCall(screen === 'home');
+  const showPhone = screen === 'home' || screen === 'coach' || screen === 'practice';
+  const phoneView = screen === 'home' ? demo : phone;
 
   const go = (s: Screen) => {
     setScreen(s);
@@ -32,6 +54,7 @@ export default function App() {
   const start = (helper: boolean) => {
     setHelperMode(helper);
     setCoachKey((k) => k + 1);
+    setPhone({ result: IDLE, lines: [] });
     go('coach');
   };
 
@@ -61,7 +84,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800 bg-slate-950 px-4 py-3">
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-2">
           <button
             type="button"
             onClick={() => go('home')}
@@ -76,7 +99,8 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-6">
+      <div className={`mx-auto px-4 py-6 ${showPhone ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10' : 'max-w-2xl'}`}>
+      <main className="min-w-0">
         {screen === 'home' && (
           <div className="space-y-7">
             <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 p-6 ring-1 ring-slate-800">
@@ -89,7 +113,7 @@ export default function App() {
                 <strong className="text-white"> “digital arrest” scam</strong> you are in, and warn you what they will do next.
               </p>
               <div className="mt-6">
-                <LiveRadar result={IDLE} />
+                <LiveRadar result={demo.result} />
               </div>
             </div>
 
@@ -106,7 +130,10 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => go('practice')}
+                onClick={() => {
+                  setPhone({ result: IDLE, lines: [] });
+                  go('practice');
+                }}
                 className={`${primaryButton} border-2 border-amber-400 bg-amber-950/40 text-amber-100 hover:bg-amber-950`}
               >
                 🎭 Practice a scam call (2 minutes)
@@ -136,10 +163,10 @@ export default function App() {
         )}
 
         {screen === 'coach' && (
-          <Coach key={coachKey} helperMode={helperMode} onReport={showReport} onChecklist={() => go('check')} />
+          <Coach key={coachKey} helperMode={helperMode} onReport={showReport} onChecklist={() => go('check')} onUpdate={onUpdate} />
         )}
 
-        {screen === 'practice' && <Practice onDone={() => go('home')} />}
+        {screen === 'practice' && <Practice onDone={() => go('home')} onUpdate={onUpdate} />}
 
         {screen === 'check' && (
           <form
@@ -196,6 +223,21 @@ export default function App() {
           </div>
         )}
       </main>
+      {showPhone && (
+        <aside className="hidden lg:block" aria-label={screen === 'home' ? 'Example scam call' : 'Your call, as the radar reads it'}>
+          <div className="sticky top-6">
+            <p className="mb-3 text-center text-sm font-bold uppercase tracking-widest text-emerald-300">
+              {screen === 'home' ? 'Example: how a scam call unfolds' : screen === 'practice' ? 'Practice call' : 'Your call, as the radar reads it'}
+            </p>
+            <PhoneMock
+              lines={phoneView.lines}
+              result={phoneView.result}
+              callerName={screen === 'practice' || screen === 'home' ? '"Mumbai Cyber Cell"' : 'Unknown caller'}
+            />
+          </div>
+        </aside>
+      )}
+      </div>
     </div>
   );
 }

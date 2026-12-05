@@ -4,15 +4,19 @@ import { analyze } from '../engine/radar';
 import { SIGNALS } from '../engine/script';
 import type { StageNumber } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
+import type { CallLine } from './PhoneMock';
+import type { RadarResult } from '../engine/types';
 
 interface Props {
   onDone: () => void;
+  onUpdate?: (result: RadarResult, lines: CallLine[]) => void;
 }
 
 /** One signal per stage, so the radar can show how far the practice call has gone. */
 const stageSignals = (upTo: number) => SIGNALS.filter((s) => s.stage >= 1 && s.stage <= upTo && !s.contradiction).map((s) => s.id);
 
-export function Practice({ onDone }: Props) {
+export function Practice({ onDone, onUpdate }: Props) {
+  const [lines, setLines] = useState<CallLine[]>([{ who: 'caller', text: PRACTICE[0].scammer }]);
   const [turn, setTurn] = useState(0);
   const [picked, setPicked] = useState<PracticeReply | null>(null);
   const [score, setScore] = useState(0);
@@ -21,6 +25,11 @@ export function Practice({ onDone }: Props) {
   const current = PRACTICE[Math.min(turn, PRACTICE.length - 1)];
   const radar = analyze(stageSignals(finished ? 6 : current.stage));
 
+  const radarKey = radar.stage;
+  useEffect(() => {
+    onUpdate?.(analyze(stageSignals(finished ? 6 : current.stage)), lines);
+  }, [radarKey, finished, lines, onUpdate]);
+
   useEffect(() => {
     if (picked) feedbackRef.current?.focus();
   }, [picked]);
@@ -28,12 +37,15 @@ export function Practice({ onDone }: Props) {
   const choose = (r: PracticeReply) => {
     if (picked) return;
     setPicked(r);
+    setLines((l) => [...l, { who: 'you', text: r.text }]);
     if (r.safe) setScore((s) => s + 1);
   };
 
   const next = () => {
     setPicked(null);
-    setTurn((t) => t + 1);
+    const n = turn + 1;
+    if (n < PRACTICE.length) setLines((l) => [...l, { who: 'caller', text: PRACTICE[n].scammer }]);
+    setTurn(n);
     window.scrollTo(0, 0);
   };
 
