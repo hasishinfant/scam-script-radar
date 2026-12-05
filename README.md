@@ -1,0 +1,151 @@
+# Scam Script Radar
+
+**Don't judge the voice. Read the script.**
+
+Scam Script Radar helps a frightened person who is on a call with a fake "police", "CBI", "ED", "customs" or "courier" officer. In about 30 seconds it shows whether the call matches the **"digital arrest" scam script**, **which stage the scam has reached**, **what the scammer will ask for next**, the fact that disproves the caller's story, the exact words to say before hanging up, and a one-tap WhatsApp message to family.
+
+Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shield: Fighting AI-Powered Scams*.
+
+---
+
+## Chosen vertical
+
+| | |
+|---|---|
+| **Scam-cycle stage** | **The Hook**: official-sounding identities, AI-generated voices and faces, threats, deadlines, pressure to stay on the line and keep it secret |
+| **Scam** | "Digital arrest" / fake-authority calls (courier → fake police/CBI → video call → accusation → isolation → "verification" transfer) |
+| **Persona** | Elderly parents, first-time smartphone users, students and job seekers who are scared, rushed and not tech-savvy |
+| **Goal** | Spot it and stop it **before** any money or data is lost |
+
+## The problem
+
+Digital-arrest scams in India follow the same script almost every time. A courier, TRAI or bank "problem" is used as bait. The call is handed to a fake officer, who appears on a WhatsApp or Skype video call with a uniform and forged papers. The victim is accused of a crime, told they are under "digital arrest", ordered not to tell anyone, and finally told to move money to a "safe" or "verification" account.
+
+Existing protection does not reach the victim at this moment:
+
+- **Caller-ID and spam apps** judge the phone number. Spoofed, new and WhatsApp numbers pass.
+- **On-device scam detection** covers few phones and normal calls, not WhatsApp/Skype video calls.
+- **Deepfake detectors** are unreliable on real-world fakes, and a perfect fake face or voice defeats them.
+- **Generic warnings** ("beware of scams") don't tell a panicking person whether *this* call is a scam or what to do *now*.
+
+## Approach and logic
+
+Scam Script Radar does not try to detect whether a voice or face is fake. It checks **what the caller is doing and asking for** against two things:
+
+1. **The scam script.** A 6-stage model of the digital-arrest scam: bait → fake officer → fake proof → fear → isolation → money.
+2. **What real agencies never do.** For example: there is no "digital arrest" in Indian law, police never arrest over video calls, no agency asks you to transfer money, and nobody official asks for your OTP.
+
+A perfect deepfake still fails this check, because a real officer would never make that demand.
+
+### Decision engine (deterministic, in `src/engine/`)
+
+```
+Inputs: chips the user taps + optional free text
+   │
+   ├── Keyword rules (offline, whole-word)         ┐
+   ├── Gemini extraction (server, optional)        ├─► set of signal ids
+   └── Tapped chips                                ┘
+                                                     │
+                                                     ▼
+                         radar.analyze(signals)  (pure function, unit-tested)
+   • stage   = furthest script stage reached (1–6)
+   • facts   = contradictions: a signal real agencies never make, or a combination
+               (courier + "police" hand-off, "officer" + video call)
+   • verdict = STOP      if any contradiction, stage ≥ 5, or stage ≥ 4 with an authority claim
+               CAUTION   if only early-stage signals
+               LOW_RISK  if only "normal call" signals (never says "safe")
+               NEED_INFO if nothing matched (abstains and asks for more)
+   • next    = prediction of the scammer's next move from the script
+   • sayThis = exact words to say for that stage
+```
+
+**Gemini's role is narrow on purpose.** It reads the user's free text and returns which catalogue signals it sees, as JSON constrained to an enum of signal ids. It never decides the verdict. The deterministic engine does, so the same input always gives the same answer and every verdict can be explained.
+
+## How the solution works
+
+1. **Home**: "I am on a call right now" or "I am checking for someone else" (helper mode). Reassurance: you can put the caller on hold; the app never asks for OTP/PIN; nothing is saved.
+2. **What is the caller saying?** Large tap targets grouped in plain questions ("Who do they say they are?", "What are they asking for?"), plus an optional text box.
+3. **Result**:
+   - Verdict banner (icon + words + colour, never colour alone).
+   - **"What they will try next"**: the script's next stage, so the user can see the scam coming.
+   - **The truth**: the fact that breaks the caller's story, with its source.
+   - **Say this, then hang up**: a ready sentence.
+   - **Tell my family on WhatsApp**: a pre-filled message with no personal data. Breaking isolation breaks the scam.
+   - **Call real police: 112**, the stage track ("you are at stage 4 of 6"), why we think so, questions to test the caller (including deepfake-breaking moves like "turn your head fully to the side", stated as a hint, not proof), and how to verify officially.
+   - Footer: if money was already sent, call **1930** and report at **cybercrime.gov.in**.
+
+## Security and responsible AI
+
+- **API key stays on the server.** `GEMINI_API_KEY` is read only by the Express server from the environment (Cloud Run variable). It is never in frontend code or this repository. `.env` is git-ignored.
+- **Sensitive numbers are removed before AI.** OTP-like numbers, account, card and phone numbers, emails and UPI ids are redacted on the server before text is sent to Gemini (`redactSensitive`). Rupee amounts are kept.
+- **Prompt-injection resistant.** User text is wrapped as untrusted data, the model can only return ids from a fixed enum, the output is validated with zod, unknown ids are dropped, and the verdict is decided by deterministic rules the model cannot change. Tested with injection scenarios.
+- **No hallucinated quotes.** A quote from the model is shown only if it literally appears in the user's text.
+- **Never asks for an OTP, PIN or bank details.** Nothing is logged or stored. No accounts, no database.
+- **Hardening:** helmet security headers, 4 KB body limit, 2,000-character text limit, rate limit (30 requests/min per IP), 6-second AI timeout.
+- **Advisory, honest output.** Never says a call is "safe"; abstains when information is missing; states that it cannot tell if a voice or face is real.
+
+## Efficiency and resilience
+
+- The engine runs in the browser: instant results from taps, no network needed.
+- Gemini (a Flash model) is called **once per check, and only when the user writes text**.
+- If Gemini is down, slow, out of quota or not configured, the app falls back to built-in keyword rules and still gives a verdict.
+- Tiny dependency footprint: React + Express, no database.
+
+## Accessibility
+
+18 px base font, tap targets of 56 px or more, high-contrast colours, semantic HTML (`fieldset`/`legend`, `aria-pressed` toggles, labelled inputs), focus moved to the result heading, `role="alert"` verdict, visible focus rings, keyboard operable, reduced-motion support, plain English with no security jargon.
+
+## Testing
+
+```bash
+npm test
+```
+
+- **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching, redaction.
+- **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected).
+- **Evaluation** (`tests/eval.test.ts`): 20 synthetic scenarios (fraud, legitimate, ambiguous, prompt-injection) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
+
+| Offline, synthetic scenarios | Correct | Missed scams | False alarms |
+|---|---:|---:|---:|
+| Scam Script Radar (rules only) | 20 / 20 | 0 | 0 |
+| Naive scam-word baseline | 5 / 20 | 14 | 1 |
+
+> These are **simulated results** on scenarios written for this project from public descriptions of the scam. They are not real call transcripts and the scenarios were written by the same author as the rules, so they do not show real-world accuracy.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env        # add your Gemini API key (optional: the app works without it)
+npm run build
+GEMINI_API_KEY=your-key npm start   # http://localhost:8080
+```
+
+Development: `npm run dev:server` and `npm run dev` (Vite proxies `/api` to port 8080).
+
+## Deployment
+
+Google Cloud Run, built from the `Dockerfile` with continuous deployment from this GitHub repository. `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) are set as Cloud Run environment variables, never in code.
+
+## Project structure
+
+```
+src/engine/script.ts   6-stage scam script, signal catalogue, facts with sources
+src/engine/radar.ts    deterministic decision engine + family message
+src/engine/text.ts     offline keyword extraction + sensitive-data redaction
+src/engine/baseline.ts naive detector used only for evaluation
+src/api.ts             combines taps, keyword rules and Gemini, then runs the engine
+src/components/        SignalPicker, RadarResult, StageTrack
+server/app.ts          Express app: /api/extract, security, static files
+server/gemini.ts       Gemini call with enum-constrained JSON + validation
+tests/                 unit, server and evaluation tests
+```
+
+## Assumptions and limitations
+
+- The user has to open the app and tap or type. It does not listen to calls, read messages or block payments; banks and UPI apps would need to build it in for that.
+- It covers the digital-arrest / fake-authority script only, on purpose ("pick one, go deep").
+- Facts come from public advisories by I4C (Ministry of Home Affairs), RBI and TRAI/DoT. Rules may need updating as scripts change, but what real agencies never do changes rarely.
+- It cannot tell whether a voice or face is AI-generated. That is a deliberate choice: it judges the request, not the voice.
+- English only, as required by the challenge.
+- Results are advisory. When unsure, always hang up and call back on an official number.
