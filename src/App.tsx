@@ -5,6 +5,7 @@ import { LiveRadar } from './components/LiveRadar';
 import { Practice } from './components/Practice';
 import { CALLER_LINES, PhoneMock, type CallLine } from './components/PhoneMock';
 import { RadarResult } from './components/RadarResult';
+import { SimpleAnalysis } from './components/SimpleAnalysis';
 import { SignalPicker } from './components/SignalPicker';
 import { analyze } from './engine/radar';
 import { MAX_TEXT_LENGTH } from './engine/text';
@@ -289,7 +290,7 @@ export default function App() {
       </nav>
       {showPhone && (
         <aside className="hidden lg:block" aria-label={screen === 'home' ? 'Example scam call' : 'Your call, as the radar reads it'}>
-          <div className="sticky top-6">
+          <div className="sticky top-20">
             <p className="mb-3 text-center text-sm font-bold uppercase tracking-widest text-blue-600">
               {screen === 'home' ? 'Example: how a scam call unfolds' : screen === 'practice' ? 'Practice call' : 'Your call, as the radar reads it'}
             </p>
@@ -298,6 +299,7 @@ export default function App() {
               result={phoneView.result}
               callerName={screen === 'practice' || screen === 'home' ? '"Mumbai Cyber Cell"' : 'Unknown caller'}
             />
+            <SimpleAnalysis result={phoneView.result} />
           </div>
         </aside>
       )}
