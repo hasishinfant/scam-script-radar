@@ -133,7 +133,14 @@ Development: `npm run dev:server` and `npm run dev` (Vite proxies `/api` to port
 
 ## Deployment
 
-Google Cloud Run, built from the `Dockerfile` with continuous deployment from this GitHub repository. `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) are set as Cloud Run environment variables, never in code.
+Google Cloud Run, built from the `Dockerfile`:
+
+```bash
+gcloud run deploy scam-script-radar --source . --region asia-south1 --allow-unauthenticated \
+  --set-env-vars GEMINI_API_KEY=<your key>,GEMINI_MODEL=gemini-flash-latest
+```
+
+ `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) are set as Cloud Run environment variables, never in code.
 
 ## Project structure
 
