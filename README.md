@@ -133,14 +133,14 @@ Development: `npm run dev:server` and `npm run dev` (Vite proxies `/api` to port
 
 ## Deployment
 
-Google Cloud Run, built from the `Dockerfile`:
+**Vercel (live):** import this GitHub repo on vercel.com. `vercel.json` builds the Vite site into `dist/` and serves `/api/*` from `api/index.ts`, a serverless function that reuses the same Express app. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in *Project → Settings → Environment Variables*. They are never in code.
+
+**Google Cloud Run (alternative):** the `Dockerfile` runs the same app as one container:
 
 ```bash
 gcloud run deploy scam-script-radar --source . --region asia-south1 --allow-unauthenticated \
   --set-env-vars GEMINI_API_KEY=<your key>,GEMINI_MODEL=gemini-flash-latest
 ```
-
- `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) are set as Cloud Run environment variables, never in code.
 
 ## Project structure
 
