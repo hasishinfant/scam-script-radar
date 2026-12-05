@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { checkCall, type CheckOutcome } from './api';
 import { Coach } from './components/Coach';
 import { LiveRadar } from './components/LiveRadar';
+import { Practice } from './components/Practice';
 import { RadarResult } from './components/RadarResult';
 import { SignalPicker } from './components/SignalPicker';
 import { analyze } from './engine/radar';
 import { MAX_TEXT_LENGTH } from './engine/text';
 
-type Screen = 'home' | 'coach' | 'check' | 'result';
+type Screen = 'home' | 'coach' | 'check' | 'result' | 'practice';
 
 const primaryButton =
   'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-60';
@@ -103,6 +104,13 @@ export default function App() {
               >
                 👵 I am checking for someone else
               </button>
+              <button
+                type="button"
+                onClick={() => go('practice')}
+                className={`${primaryButton} border-2 border-amber-400 bg-amber-950/40 text-amber-100 hover:bg-amber-950`}
+              >
+                🎭 Practice a scam call (2 minutes)
+              </button>
             </div>
 
             <ol className="grid gap-3 sm:grid-cols-3" aria-label="How it works">
@@ -130,6 +138,8 @@ export default function App() {
         {screen === 'coach' && (
           <Coach key={coachKey} helperMode={helperMode} onReport={showReport} onChecklist={() => go('check')} />
         )}
+
+        {screen === 'practice' && <Practice onDone={() => go('home')} />}
 
         {screen === 'check' && (
           <form

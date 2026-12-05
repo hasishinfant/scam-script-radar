@@ -69,6 +69,7 @@ Inputs: chips the user taps + optional free text
    - The moment a contradiction appears (e.g. courier → "police" hand-off), a **STOP alert** interrupts with the fact and the exit line.
    - Free text ("type what the caller said") goes through Gemini + rules, and the coach replies with what it noticed, quoting the caller's own words.
    - A plain checklist is still available for users who prefer it.
+4. **Practice a scam call** (`src/engine/practice.ts`, `src/components/Practice.tsx`): a 2-minute rehearsal where the app plays the scammer through all 6 stages ("This is FedEx…", "I am transferring you to Inspector Sharma…", "You are under digital arrest…"). The user picks a reply; every choice gets feedback backed by the same cited facts, the radar shows how deep the scam has gone, and the user ends with a score and shareable rules. It builds the reflex *before* the real call, which matters most for elderly and first-time users.
 3. **Result**:
    - Verdict banner (icon + words + colour, never colour alone).
    - **"What they will try next"**: the script's next stage, so the user can see the scam coming.
@@ -105,6 +106,7 @@ Inputs: chips the user taps + optional free text
 npm test
 ```
 
+- **Practice tests** (`tests/practice.test.ts`): all 6 stages in order, exactly one safe reply per turn, safe replies never involve paying or sharing an OTP.
 - **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, and only uses catalogue signals.
 - **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching, redaction.
 - **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected).

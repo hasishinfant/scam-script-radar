@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState } from 'react';
+import { PRACTICE, type PracticeReply } from '../engine/practice';
+import { analyze } from '../engine/radar';
+import { SIGNALS } from '../engine/script';
+import type { StageNumber } from '../engine/types';
+import { LiveRadar } from './LiveRadar';
+
+interface Props {
+  onDone: () => void;
+}
+
+/** One signal per stage, so the radar can show how far the practice call has gone. */
+const stageSignals = (upTo: number) => SIGNALS.filter((s) => s.stage >= 1 && s.stage <= upTo && !s.contradiction).map((s) => s.id);
+
+export function Practice({ onDone }: Props) {
+  const [turn, setTurn] = useState(0);
+  const [picked, setPicked] = useState<PracticeReply | null>(null);
+  const [score, setScore] = useState(0);
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  const finished = turn >= PRACTICE.length;
+  const current = PRACTICE[Math.min(turn, PRACTICE.length - 1)];
+  const radar = analyze(stageSignals(finished ? 6 : current.stage));
+
+  useEffect(() => {
+    if (picked) feedbackRef.current?.focus();
+  }, [picked]);
+
+  const choose = (r: PracticeReply) => {
+    if (picked) return;
+    setPicked(r);
+    if (r.safe) setScore((s) => s + 1);
+  };
+
+  const next = () => {
+    setPicked(null);
+    setTurn((t) => t + 1);
+    window.scrollTo(0, 0);
+  };
+
+  if (finished) {
+    const perfect = score === PRACTICE.length;
+    return (
+      <div className="space-y-5">
+        <section className="bubble-in rounded-3xl bg-gradient-to-br from-emerald-900 to-slate-900 p-6 text-center ring-1 ring-emerald-700" aria-live="polite">
+          <p className="text-6xl" aria-hidden="true">
+            {perfect ? '🏆' : score >= 4 ? '💪' : '📚'}
+          </p>
+          <h1 className="mt-2 text-3xl font-black text-white">
+            You chose the safe answer {score} of {PRACTICE.length} times
+          </h1>
+          <p className="mt-2 text-xl text-slate-200">
+            {perfect
+              ? 'You would have stopped this scam. Share this practice with your parents and grandparents.'
+              : 'Every safe answer has one thing in common: hang up, and check for yourself on an official number.'}
+          </p>
+        </section>
+        <section className="rounded-3xl bg-slate-900 p-5 ring-1 ring-slate-800">
+          <h2 className="text-xl font-bold text-white">Remember these 3 rules</h2>
+          <ul className="mt-3 space-y-2 text-lg text-slate-200">
+            <li>🚫 There is no “digital arrest”. Police never arrest over video.</li>
+            <li>💸 No officer ever asks you to transfer money or share an OTP.</li>
+            <li>👨‍👩‍👧 Anyone who says “don’t tell your family” is a scammer.</li>
+          </ul>
+        </section>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              'I practised spotting the "digital arrest" scam. Remember: police never arrest over video calls, and no officer asks you to transfer money. If someone calls like this, hang up and call 1930.',
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-16 items-center justify-center rounded-2xl bg-emerald-600 px-5 text-xl font-bold text-white hover:bg-emerald-500 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          >
+            Share the rules on WhatsApp
+          </a>
+          <button
+            type="button"
+            onClick={onDone}
+            className="min-h-16 rounded-2xl border-2 border-slate-600 px-5 text-lg font-semibold text-slate-200 hover:bg-slate-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          >
+            Back to home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur">
+        <LiveRadar result={radar} compact />
+      </div>
+
+      <p className="text-sm font-bold uppercase tracking-wider text-amber-300">
+        Practice call · Round {turn + 1} of {PRACTICE.length} · Score {score}
+      </p>
+
+      <section key={turn} className="bubble-in flex gap-3" aria-labelledby="scammer-line">
+        <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-rose-900 text-2xl ring-2 ring-rose-500">
+          🎭
+        </div>
+        <div className="rounded-2xl rounded-tl-sm bg-slate-800 px-4 py-3 ring-1 ring-rose-800">
+          <p className="text-sm font-bold uppercase tracking-wider text-rose-300">The “caller” says (practice, not real)</p>
+          <p id="scammer-line" className="mt-1 text-xl font-semibold text-white">
+            “{current.scammer}”
+          </p>
+        </div>
+      </section>
+
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-lg font-bold text-white">What do you say?</legend>
+        {current.replies.map((r) => {
+          const state = !picked ? 'idle' : r === picked ? (r.safe ? 'right' : 'wrong') : r.safe ? 'answer' : 'dim';
+          return (
+            <button
+              key={r.text}
+              type="button"
+              onClick={() => choose(r)}
+              aria-disabled={picked !== null}
+              className={`min-h-14 w-full rounded-2xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                state === 'idle'
+                  ? 'bg-white text-slate-900 hover:bg-emerald-50'
+                  : state === 'right' || state === 'answer'
+                    ? 'bg-emerald-600 text-white ring-4 ring-emerald-300'
+                    : state === 'wrong'
+                      ? 'bg-rose-700 text-white ring-4 ring-rose-300'
+                      : 'bg-slate-800 text-slate-500'
+              }`}
+            >
+              {state === 'right' || state === 'answer' ? '✅ ' : state === 'wrong' ? '❌ ' : ''}
+              {r.text}
+            </button>
+          );
+        })}
+      </fieldset>
+
+      {picked && (
+        <div
+          ref={feedbackRef}
+          tabIndex={-1}
+          role="status"
+          className={`bubble-in rounded-2xl p-4 text-lg outline-none ${picked.safe ? 'bg-emerald-950 text-emerald-50 ring-2 ring-emerald-500' : 'bg-rose-950 text-rose-50 ring-2 ring-rose-500'}`}
+        >
+          <p className="font-black">{picked.safe ? '✅ Safe answer!' : '❌ Risky. Here is why:'}</p>
+          <p className="mt-1">{picked.feedback}</p>
+          {!picked.safe && (
+            <p className="mt-2 text-base opacity-90">
+              Safe answer: “{current.replies.find((r) => r.safe)?.text}”
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={next}
+            className="mt-3 min-h-14 w-full rounded-2xl bg-white px-5 text-xl font-bold text-slate-900 hover:bg-slate-100 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {turn + 1 < PRACTICE.length ? `Next: stage ${(current.stage + 1) as StageNumber} →` : 'See my score →'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
