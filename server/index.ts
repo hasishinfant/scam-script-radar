@@ -4,7 +4,7 @@ import { createApp } from './app';
 import { createGeminiExtractor } from './gemini';
 
 const apiKey = process.env.GEMINI_API_KEY?.trim();
-const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest';
 const port = Number(process.env.PORT) || 8080;
 const staticDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 
