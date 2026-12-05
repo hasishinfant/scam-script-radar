@@ -64,7 +64,11 @@ Inputs: chips the user taps + optional free text
 ## How the solution works
 
 1. **Home**: "I am on a call right now" or "I am checking for someone else" (helper mode). Reassurance: you can put the caller on hold; the app never asks for OTP/PIN; nothing is saved.
-2. **What is the caller saying?** Large tap targets grouped in plain questions ("Who do they say they are?", "What are they asking for?"), plus an optional text box.
+2. **Adaptive Radar Coach** (`src/engine/coach.ts`, `src/components/Coach.tsx`): instead of a long form, the coach asks **one question at a time, and each question is the scammer's predicted next move**. After "a parcel has drugs" it asks "did they transfer you to an officer?". If the user says "not yet", the coach warns ahead ("if they transfer you to police, that is the scam"). The question is chosen from the engine's current stage (`nextQuestion`), so the conversation adapts to the user's context and skips what is already known.
+   - A **live radar** (`LiveRadar.tsx`) lights up the 6 script stages as answers come in, with a danger meter and "Next they will try: …" updating instantly.
+   - The moment a contradiction appears (e.g. courier → "police" hand-off), a **STOP alert** interrupts with the fact and the exit line.
+   - Free text ("type what the caller said") goes through Gemini + rules, and the coach replies with what it noticed, quoting the caller's own words.
+   - A plain checklist is still available for users who prefer it.
 3. **Result**:
    - Verdict banner (icon + words + colour, never colour alone).
    - **"What they will try next"**: the script's next stage, so the user can see the scam coming.
@@ -101,6 +105,7 @@ Inputs: chips the user taps + optional free text
 npm test
 ```
 
+- **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, and only uses catalogue signals.
 - **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching, redaction.
 - **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected).
 - **Evaluation** (`tests/eval.test.ts`): 20 synthetic scenarios (fraud, legitimate, ambiguous, prompt-injection) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
@@ -135,7 +140,8 @@ src/engine/radar.ts    deterministic decision engine + family message
 src/engine/text.ts     offline keyword extraction + sensitive-data redaction
 src/engine/baseline.ts naive detector used only for evaluation
 src/api.ts             combines taps, keyword rules and Gemini, then runs the engine
-src/components/        SignalPicker, RadarResult, StageTrack
+src/engine/coach.ts    adaptive question picker (asks about the predicted next stage)
+src/components/        Coach, LiveRadar, RadarResult, StageTrack, SignalPicker
 server/app.ts          Express app: /api/extract, security, static files
 server/gemini.ts       Gemini call with enum-constrained JSON + validation
 tests/                 unit, server and evaluation tests
