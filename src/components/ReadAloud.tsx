@@ -57,7 +57,7 @@ export function ReadAloud({ text, label = 'Read aloud', tone = 'dark' }: Props) 
       aria-pressed={speaking}
       className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-base font-bold focus-visible:outline-4 focus-visible:outline-offset-2 ${
         tone === 'dark'
-          ? 'bg-slate-700 text-white hover:bg-slate-600 focus-visible:outline-emerald-400'
+          ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100 focus-visible:outline-blue-500'
           : 'bg-white/90 text-slate-900 ring-1 ring-slate-300 hover:bg-white focus-visible:outline-slate-900'
       }`}
     >

@@ -26,7 +26,7 @@ interface Props {
 }
 
 const pill =
-  'min-h-14 w-full rounded-2xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400';
+  'min-h-14 w-full rounded-2xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500';
 
 let nextId = 1;
 const msg = (m: Omit<Message, 'id'>): Message => ({ ...m, id: nextId++ });
@@ -135,7 +135,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 -mx-4 border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-[4.2rem] z-10 rounded-3xl bg-slate-900 px-4 py-3 shadow-lg">
         <LiveRadar result={result} compact />
       </div>
 
@@ -145,19 +145,19 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
             <div
               className={`max-w-[88%] rounded-2xl px-4 py-3 text-lg leading-snug ${
                 m.from === 'user'
-                  ? 'rounded-br-sm bg-emerald-600 text-white'
+                  ? 'rounded-br-sm bg-blue-600 text-white'
                   : m.tone === 'fact'
-                    ? 'rounded-bl-sm border-2 border-rose-500 bg-rose-950 text-rose-50'
+                    ? 'rounded-bl-sm border-2 border-rose-300 bg-rose-50 text-rose-950'
                     : m.tone === 'warn'
-                      ? 'rounded-bl-sm border-2 border-amber-400 bg-amber-950 text-amber-50'
+                      ? 'rounded-bl-sm border-2 border-amber-300 bg-amber-50 text-amber-950'
                       : m.tone === 'stage'
-                        ? 'rounded-bl-sm bg-indigo-950 text-indigo-50 ring-1 ring-indigo-500'
-                        : 'rounded-bl-sm bg-slate-800 text-slate-50'
+                        ? 'rounded-bl-sm bg-indigo-50 text-indigo-950 ring-1 ring-indigo-200'
+                        : 'rounded-bl-sm bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
               }`}
             >
-              {m.tone === 'fact' && <p className="text-sm font-bold uppercase tracking-wider text-rose-300">🚨 The truth</p>}
-              {m.tone === 'warn' && <p className="text-sm font-bold uppercase tracking-wider text-amber-300">👀 Watch for this next</p>}
-              {m.tone === 'stage' && <p className="text-sm font-bold uppercase tracking-wider text-indigo-300">📡 Radar update</p>}
+              {m.tone === 'fact' && <p className="text-sm font-bold uppercase tracking-wider text-rose-700">🚨 The truth</p>}
+              {m.tone === 'warn' && <p className="text-sm font-bold uppercase tracking-wider text-amber-700">👀 Watch for this next</p>}
+              {m.tone === 'stage' && <p className="text-sm font-bold uppercase tracking-wider text-indigo-700">📡 Radar update</p>}
               <p>{m.text}</p>
               {m.note && <p className="mt-1 text-sm opacity-80">{m.note}</p>}
             </div>
@@ -166,9 +166,9 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
       </ol>
 
       {question ? (
-        <section aria-labelledby="coach-q" className="bubble-in rounded-3xl bg-slate-800 p-4 ring-1 ring-slate-700" key={question.id}>
-          <p className="text-sm font-bold uppercase tracking-wider text-emerald-300">Question · checking stage {question.stage} of 6</p>
-          <h2 id="coach-q" className="mt-1 text-xl font-bold text-white">
+        <section aria-labelledby="coach-q" className="bubble-in rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200" key={question.id}>
+          <p className="text-sm font-bold uppercase tracking-wider text-blue-600">Question · checking stage {question.stage} of 6</p>
+          <h2 id="coach-q" className="mt-1 text-xl font-bold text-slate-900">
             {question.ask}
           </h2>
           <div className="mt-2">
@@ -185,8 +185,8 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
                 onClick={() => answer(question, o)}
                 className={`${pill} ${
                   o.signals.length === 0 || o.signals.includes('asked_nothing')
-                    ? 'border-2 border-slate-500 bg-transparent text-slate-200 hover:bg-slate-700'
-                    : 'bg-white text-slate-900 hover:bg-emerald-50'
+                    ? 'border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    : 'bg-blue-50 text-slate-900 ring-1 ring-blue-100 hover:bg-blue-100'
                 }`}
               >
                 {o.label}
@@ -195,16 +195,16 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
           </div>
         </section>
       ) : (
-        <section className="bubble-in rounded-3xl bg-slate-800 p-4 text-lg text-white ring-1 ring-slate-700">
+        <section className="bubble-in rounded-3xl bg-white p-4 text-lg text-slate-900 shadow-sm ring-1 ring-slate-200">
           {isWarning ? 'I have seen enough. Here is what to do now.' : 'That is everything I need to ask.'}
         </section>
       )}
 
-      <form onSubmit={sendText} className="rounded-3xl bg-slate-900 p-4 ring-1 ring-slate-700">
-        <label htmlFor="said" className="block text-lg font-bold text-white">
+      <form onSubmit={sendText} className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <label htmlFor="said" className="block text-lg font-bold text-slate-900">
           Or type what the caller said
         </label>
-        <p id="said-hint" className="text-base text-slate-400">
+        <p id="said-hint" className="text-base text-slate-500">
           Do not type your OTP, PIN or account number.
         </p>
         <div className="mt-2 flex gap-2">
@@ -215,12 +215,12 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
             maxLength={MAX_TEXT_LENGTH}
             onChange={(e) => setText(e.target.value)}
             placeholder='e.g. "You are under digital arrest, do not tell anyone"'
-            className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg text-white placeholder:text-slate-500 focus:border-emerald-400 focus-visible:outline-none"
+            className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 border-slate-300 bg-slate-50 px-4 text-lg text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus-visible:outline-none"
           />
           <button
             type="submit"
             disabled={busy || !text.trim()}
-            className="min-h-14 rounded-2xl bg-emerald-500 px-5 text-lg font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+            className="min-h-14 rounded-2xl bg-blue-600 px-5 text-lg font-bold text-white hover:bg-blue-700 disabled:opacity-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-300"
           >
             {busy ? 'Reading…' : 'Send'}
           </button>
@@ -232,14 +232,14 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
           type="button"
           onClick={report}
           disabled={result.verdict === 'NEED_INFO'}
-          className="min-h-16 rounded-2xl bg-rose-600 px-5 text-xl font-bold text-white hover:bg-rose-500 disabled:bg-slate-700 disabled:text-slate-400 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+          className="min-h-16 rounded-2xl bg-rose-600 px-5 text-xl font-bold text-white hover:bg-rose-500 disabled:bg-slate-300 disabled:text-slate-600 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
         >
           What do I do now? →
         </button>
         <button
           type="button"
           onClick={onChecklist}
-          className="min-h-16 rounded-2xl border-2 border-slate-600 px-5 text-lg font-semibold text-slate-200 hover:bg-slate-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          className="min-h-16 rounded-2xl border-2 border-slate-300 bg-white px-5 text-lg font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
         >
           Prefer a checklist?
         </button>

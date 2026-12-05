@@ -12,9 +12,14 @@ import { MAX_TEXT_LENGTH } from './engine/text';
 type Screen = 'home' | 'coach' | 'check' | 'result' | 'practice';
 
 const primaryButton =
-  'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-60';
+  'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-60';
 
 const IDLE = analyze([]);
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
 const DEMO = ['parcel_illegal', 'transfer_to_officer', 'video_call', 'accuses_crime', 'digital_arrest', 'transfer_money'];
 
 /** Home-screen demo: plays a typical digital-arrest call on the phone, one line every few seconds. */
@@ -82,16 +87,16 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-950 px-4 py-3">
+    <div className="min-h-screen bg-[#eef1f6] text-slate-900">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-2">
           <button
             type="button"
             onClick={() => go('home')}
-            className="flex items-center gap-2 rounded-lg focus-visible:outline-4 focus-visible:outline-emerald-400"
+            className="flex items-center gap-2 rounded-lg focus-visible:outline-4 focus-visible:outline-blue-500"
           >
             <img src="/favicon.svg" alt="" width={28} height={28} />
-            <span className="text-lg font-bold text-white">Scam Script Radar</span>
+            <span className="text-lg font-black text-slate-900">Scam Script Radar</span>
           </button>
           <a href="tel:1930" className="ml-auto rounded-full bg-rose-600 px-3 py-1 text-sm font-bold text-white">
             Lost money? 1930
@@ -100,64 +105,97 @@ export default function App() {
       </header>
 
       <div className={`mx-auto px-4 py-6 ${showPhone ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10' : 'max-w-2xl'}`}>
-      <main className="min-w-0">
+      <main className="min-w-0 pb-24 lg:pb-0">
         {screen === 'home' && (
-          <div className="space-y-7">
-            <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 p-6 ring-1 ring-slate-800">
-              <p className="text-sm font-bold uppercase tracking-widest text-emerald-300">Don’t judge the voice. Read the script.</p>
-              <h1 className="mt-2 text-3xl font-black leading-tight text-white sm:text-4xl">
-                Someone says they are police, CBI or customs?
-              </h1>
-              <p className="mt-3 text-xl text-slate-300">
-                AI can fake any face or voice. It can’t fake what a real officer would never ask. I’ll find which step of the
-                <strong className="text-white"> “digital arrest” scam</strong> you are in, and warn you what they will do next.
+          <div className="space-y-6 pb-24 lg:pb-6">
+            <div>
+              <p className="text-base text-slate-500">{greeting()} 👋</p>
+              <h1 className="text-3xl font-black leading-tight text-slate-900 sm:text-4xl">Is this call real, or a scam?</h1>
+              <p className="mt-1 text-lg text-slate-600">
+                Status: <span className="font-bold text-emerald-600">Protected</span> · Don’t judge the voice. Read the script.
               </p>
-              <div className="mt-6">
-                <LiveRadar result={demo.result} />
+            </div>
+
+            <section className="flex flex-col items-center rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
+              <button
+                type="button"
+                onClick={() => start(false)}
+                className="radar-ring flex h-44 w-44 flex-col items-center justify-center rounded-full bg-rose-500 text-white shadow-xl shadow-rose-300 ring-8 ring-rose-100 hover:bg-rose-600 focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-rose-700"
+              >
+                <span className="text-4xl" aria-hidden="true">📞</span>
+                <span className="mt-1 text-2xl font-black leading-tight">On a call?</span>
+                <span className="text-base font-semibold">Check now</span>
+              </button>
+              <p className="mt-4 text-lg text-slate-600">Tap if someone says they are police, CBI, customs or a courier.</p>
+            </section>
+
+            <section aria-labelledby="tools-heading">
+              <h2 id="tools-heading" className="mb-3 text-lg font-bold text-slate-900">What would you like to do?</h2>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  { icon: '👵', title: 'Check for family', sub: 'Someone else’s call', on: () => start(true) },
+                  {
+                    icon: '🎭',
+                    title: 'Practice',
+                    sub: '2-minute game',
+                    on: () => {
+                      setPhone({ result: IDLE, lines: [] });
+                      go('practice');
+                    },
+                  },
+                  { icon: '📋', title: 'Checklist', sub: 'Tap what’s true', on: () => go('check') },
+                ].map((c) => (
+                  <button
+                    key={c.title}
+                    type="button"
+                    onClick={c.on}
+                    className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-200 hover:ring-blue-400 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                  >
+                    <span className="text-3xl" aria-hidden="true">{c.icon}</span>
+                    <span className="mt-1 text-base font-bold text-slate-900">{c.title}</span>
+                    <span className="text-sm text-slate-500">{c.sub}</span>
+                  </button>
+                ))}
               </div>
-            </div>
+            </section>
 
-            <div className="space-y-3">
-              <button type="button" onClick={() => start(false)} className={`${primaryButton} bg-rose-600 text-white shadow-lg shadow-rose-900/50 hover:bg-rose-500`}>
-                📞 I am on a call right now
-              </button>
-              <button
-                type="button"
-                onClick={() => start(true)}
-                className={`${primaryButton} border-2 border-slate-600 bg-slate-900 text-white hover:bg-slate-800`}
-              >
-                👵 I am checking for someone else
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPhone({ result: IDLE, lines: [] });
-                  go('practice');
-                }}
-                className={`${primaryButton} border-2 border-amber-400 bg-amber-950/40 text-amber-100 hover:bg-amber-950`}
-              >
-                🎭 Practice a scam call (2 minutes)
-              </button>
-            </div>
+            <section aria-labelledby="radar-heading" className="rounded-3xl bg-slate-900 p-5 shadow-sm">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 id="radar-heading" className="text-lg font-bold text-white">Live scam radar</h2>
+                <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-sm font-semibold text-emerald-300">Example call</span>
+              </div>
+              <LiveRadar result={demo.result} compact />
+            </section>
 
-            <ol className="grid gap-3 sm:grid-cols-3" aria-label="How it works">
-              {[
-                ['1', 'Answer 3–6 quick taps', 'Each question is the scammer’s predicted next move.'],
-                ['2', 'Watch the radar', 'See the scam stage light up live, from bait to money.'],
-                ['3', 'Get your exit line', 'The fact that breaks their story, what to say, and alert family.'],
-              ].map(([n, t, d]) => (
-                <li key={n} className="rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 font-black text-slate-950">{n}</span>
-                  <p className="mt-2 font-bold text-white">{t}</p>
-                  <p className="text-base text-slate-400">{d}</p>
-                </li>
-              ))}
-            </ol>
+            <section aria-labelledby="family-heading" className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+              <div className="flex items-center justify-between">
+                <h2 id="family-heading" className="text-lg font-bold text-slate-900">Help is one tap away</h2>
+                <span className="text-sm font-semibold text-blue-600">Free · 24×7</span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[
+                  { icon: '💬', label: 'Message family', href: `https://wa.me/?text=${encodeURIComponent('I got a suspicious call from someone claiming to be police/CBI. Please call me now.')}` },
+                  { icon: '🚓', label: 'Police 112', href: 'tel:112' },
+                  { icon: '🛡️', label: 'Cyber 1930', href: 'tel:1930' },
+                ].map((a) => (
+                  <a
+                    key={a.label}
+                    href={a.href}
+                    target={a.href.startsWith('http') ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    className="flex min-h-20 flex-col items-center justify-center rounded-2xl bg-blue-50 p-2 text-center text-sm font-bold text-blue-700 ring-1 ring-blue-100 hover:bg-blue-100 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                  >
+                    <span className="text-2xl" aria-hidden="true">{a.icon}</span>
+                    {a.label}
+                  </a>
+                ))}
+              </div>
+            </section>
 
-            <ul className="space-y-2 rounded-2xl bg-slate-900 p-5 text-lg text-slate-200 ring-1 ring-slate-800">
-              <li>✔ You can put the caller on hold. Real officers can wait.</li>
-              <li>✔ This app never asks for your OTP, PIN or bank details.</li>
-              <li>✔ Nothing you type is saved.</li>
+            <ul className="space-y-2 rounded-3xl bg-white p-5 text-lg text-slate-700 shadow-sm ring-1 ring-slate-200">
+              <li>✅ You can put the caller on hold. Real officers can wait.</li>
+              <li>✅ This app never asks for your OTP, PIN or bank details.</li>
+              <li>✅ Nothing you type is saved.</li>
             </ul>
           </div>
         )}
@@ -170,7 +208,7 @@ export default function App() {
 
         {screen === 'check' && (
           <form
-            className="space-y-6 rounded-3xl bg-slate-100 p-4 text-slate-900"
+            className="space-y-6 rounded-3xl bg-white p-4 text-slate-900 shadow-sm ring-1 ring-slate-200"
             onSubmit={(e) => {
               e.preventDefault();
               void runCheck();
@@ -204,7 +242,7 @@ export default function App() {
               />
             </div>
 
-            <div className="sticky bottom-0 -mx-4 bg-slate-100/95 px-4 py-3">
+            <div className="sticky bottom-20 -mx-4 bg-white/95 px-4 py-3 lg:bottom-0">
               <button type="submit" disabled={busy} className={`${primaryButton} bg-slate-900 text-white hover:bg-slate-800`}>
                 {busy ? 'Checking…' : 'Check now'}
               </button>
@@ -214,19 +252,45 @@ export default function App() {
 
         {screen === 'result' && outcome && (
           <div className="space-y-4">
-            <div className="rounded-3xl bg-slate-900 p-4 ring-1 ring-slate-800">
+            <div className="rounded-3xl bg-slate-900 p-4 shadow-lg">
               <LiveRadar result={outcome.result} compact />
             </div>
-            <div className="rounded-3xl bg-slate-100 p-4 text-slate-900">
+            <div className="rounded-3xl bg-white p-4 text-slate-900 shadow-sm ring-1 ring-slate-200">
               <RadarResult outcome={outcome} helperMode={helperMode} onBack={() => start(helperMode)} />
             </div>
           </div>
         )}
       </main>
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ul className="mx-auto grid max-w-md grid-cols-4">
+          {(
+            [
+              ['home', '🏠', 'Home', () => go('home')],
+              ['coach', '📡', 'Check', () => start(false)],
+              ['practice', '🎭', 'Practice', () => { setPhone({ result: IDLE, lines: [] }); go('practice'); }],
+              ['check', '📋', 'Checklist', () => go('check')],
+            ] as const
+          ).map(([id, icon, label, on]) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={on}
+                aria-current={screen === id ? 'page' : undefined}
+                className={`flex min-h-16 w-full flex-col items-center justify-center rounded-2xl text-sm font-semibold focus-visible:outline-4 focus-visible:outline-blue-500 ${
+                  screen === id ? 'bg-blue-50 text-blue-700' : 'text-slate-500'
+                }`}
+              >
+                <span className="text-xl" aria-hidden="true">{icon}</span>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
       {showPhone && (
         <aside className="hidden lg:block" aria-label={screen === 'home' ? 'Example scam call' : 'Your call, as the radar reads it'}>
           <div className="sticky top-6">
-            <p className="mb-3 text-center text-sm font-bold uppercase tracking-widest text-emerald-300">
+            <p className="mb-3 text-center text-sm font-bold uppercase tracking-widest text-blue-600">
               {screen === 'home' ? 'Example: how a scam call unfolds' : screen === 'practice' ? 'Practice call' : 'Your call, as the radar reads it'}
             </p>
             <PhoneMock
