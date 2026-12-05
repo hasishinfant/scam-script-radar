@@ -99,7 +99,7 @@ Inputs: chips the user taps + optional free text
 
 ## Accessibility
 
-18 px base font, tap targets of 56 px or more, high-contrast colours, semantic HTML (`fieldset`/`legend`, `aria-pressed` toggles, labelled inputs), focus moved to the result heading, `role="alert"` verdict, visible focus rings, keyboard operable, reduced-motion support, plain English with no security jargon.
+**🔊 Read aloud** on every coach question, the STOP alert, practice calls and the final advice (built-in browser speech in an Indian English voice, slower rate, works offline, nothing sent to a server), for elderly and low-literacy users. 18 px base font, tap targets of 56 px or more, high-contrast colours, semantic HTML (`fieldset`/`legend`, `aria-pressed` toggles, labelled inputs), focus moved to the result heading, `role="alert"` verdict, visible focus rings, keyboard operable, reduced-motion support, plain English with no security jargon.
 
 ## Testing
 

@@ -6,6 +6,7 @@ import { getSignal, STAGES } from '../engine/script';
 import { MAX_TEXT_LENGTH } from '../engine/text';
 import type { RadarResult } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
+import { ReadAloud } from './ReadAloud';
 import { CALLER_LINES, type CallLine } from './PhoneMock';
 
 interface Message {
@@ -170,6 +171,12 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
           <h2 id="coach-q" className="mt-1 text-xl font-bold text-white">
             {question.ask}
           </h2>
+          <div className="mt-2">
+            <ReadAloud
+              text={`${question.ask} Your choices: ${question.options.map((o) => o.label).join('. ')}.`}
+              label="Read question aloud"
+            />
+          </div>
           <div className="mt-3 grid gap-2">
             {question.options.map((o) => (
               <button
@@ -246,6 +253,12 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
               ✋ STOP. This is the "digital arrest" scam.
             </h2>
             <p className="mt-2 text-xl font-semibold">Hang up now. You are not in trouble.</p>
+            <div className="mt-3">
+              <ReadAloud
+                tone="light"
+                text={`Stop. This is the digital arrest scam. Hang up now. You are not in trouble. ${result.facts[0]?.text ?? ''} Say this: ${result.sayThis}`}
+              />
+            </div>
             {result.facts[0] && (
               <p className="mt-4 rounded-2xl bg-rose-900/60 p-4 text-lg">
                 <strong>The truth: </strong>

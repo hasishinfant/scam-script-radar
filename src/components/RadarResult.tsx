@@ -3,6 +3,7 @@ import type { CheckOutcome } from '../api';
 import { buildFamilyMessage } from '../engine/radar';
 import { CALLER_CHALLENGES, VERIFY_STEPS } from '../engine/script';
 import type { Verdict } from '../engine/types';
+import { ReadAloud } from './ReadAloud';
 import { StageTrack } from './StageTrack';
 
 const BANNERS: Record<Verdict, { icon: string; title: string; body: string; className: string }> = {
@@ -57,6 +58,13 @@ export function RadarResult({ outcome, helperMode, onBack }: Props) {
           {banner.title}
         </h1>
         <p className="mt-2 text-lg font-medium">{banner.body}</p>
+        <div className="mt-3">
+          <ReadAloud
+            tone="light"
+            label="Read my advice aloud"
+            text={`${banner.title} ${banner.body} ${result.nextPrediction && isWarning ? `What they will try next: ${result.nextPrediction}` : ''} ${result.facts.map((f) => f.text).join(' ')} Say this, then hang up: ${result.sayThis}`}
+          />
+        </div>
       </section>
 
       {isWarning && result.nextPrediction && (

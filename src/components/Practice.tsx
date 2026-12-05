@@ -4,6 +4,7 @@ import { analyze } from '../engine/radar';
 import { SIGNALS } from '../engine/script';
 import type { StageNumber } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
+import { ReadAloud } from './ReadAloud';
 import type { CallLine } from './PhoneMock';
 import type { RadarResult } from '../engine/types';
 
@@ -116,6 +117,9 @@ export function Practice({ onDone, onUpdate }: Props) {
           <p id="scammer-line" className="mt-1 text-xl font-semibold text-white">
             “{current.scammer}”
           </p>
+          <div className="mt-2">
+            <ReadAloud text={`The caller says: ${current.scammer}. What do you say? ${current.replies.map((r, i) => `Option ${i + 1}: ${r.text}`).join('. ')}`} label="Hear the call" />
+          </div>
         </div>
       </section>
 
@@ -155,6 +159,9 @@ export function Practice({ onDone, onUpdate }: Props) {
         >
           <p className="font-black">{picked.safe ? '✅ Safe answer!' : '❌ Risky. Here is why:'}</p>
           <p className="mt-1">{picked.feedback}</p>
+          <div className="mt-2">
+            <ReadAloud tone="light" text={`${picked.safe ? 'Safe answer.' : 'Risky answer.'} ${picked.feedback}`} label="Read aloud" />
+          </div>
           {!picked.safe && (
             <p className="mt-2 text-base opacity-90">
               Safe answer: “{current.replies.find((r) => r.safe)?.text}”
