@@ -6,7 +6,7 @@ Scam Script Radar helps a frightened person who is on a call with a fake "police
 
 Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shield: Fighting AI-Powered Scams*.
 
-**Live demo:** _add deployed URL_ · **Code:** https://github.com/hasishinfant/scam-script-radar
+**Live demo:** https://scam-script-radar-app.vercel.app/ · **Code:** https://github.com/hasishinfant/scam-script-radar
 
 ## At a glance
 
