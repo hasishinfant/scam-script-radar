@@ -6,6 +6,53 @@ Scam Script Radar helps a frightened person who is on a call with a fake "police
 
 Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shield: Fighting AI-Powered Scams*.
 
+**Live demo:** _add deployed URL_ · **Code:** https://github.com/hasishinfant/scam-script-radar
+
+## At a glance
+
+| | |
+|---|---|
+| **Stage of the scam cycle** | The Hook (fake authority, AI faces/voices, fear, isolation) |
+| **Who it protects** | Elderly people, first-time smartphone users, students, job seekers, and the families who look after them |
+| **Core idea** | Deepfakes can fake *who* is calling. They cannot fake *what a real officer would never ask*. The app checks the request, not the voice. |
+| **AI** | Google Gemini reads free text and maps it to known scam signals (enum-constrained JSON). Deterministic, tested rules make the decision. |
+| **Works without AI** | Yes. Taps and built-in rules give a full verdict offline. |
+| **Quality** | 47 automated tests, strict TypeScript, 0 known dependency vulnerabilities, no secrets in the repo |
+
+## Features
+
+| | Feature | Why it matters |
+|---|---|---|
+| 📡 | **Live scam radar** | Shows "stage X of 6" lighting up as the call unfolds, with a danger meter |
+| 🔮 | **Next-move prediction** | Tells the user what the scammer will ask next, so when it happens they *know* it is a scam |
+| 🧭 | **Adaptive coach** | One simple question at a time; each question is the scammer's predicted next move (context-aware, not a fixed form) |
+| ✋ | **STOP alert** | Interrupts the moment a giveaway appears, with the fact that breaks the story and the exact words to say |
+| 📱 | **Phone view + simple analysis** | A simulated call screen and a five-line plain-English summary: is it a scam, what's happening, why it's fake, what's next, what to say |
+| 🎭 | **Practice a scam call** | A 2-minute game where the app plays the scammer; builds the "hang up" reflex *before* a real call |
+| 👨‍👩‍👧 | **Family first** | Helper mode for checking a parent's call; one-tap WhatsApp alert; 112 and 1930 buttons |
+| 🔊 | **Read aloud** | Built-in speech in an Indian English voice, offline, for elderly and low-literacy users |
+
+## 60-second demo
+
+1. Open the site. The home screen plays an example scam call on the phone while the radar lights up.
+2. Tap **On a call? Check now** → "📦 A parcel in my name has drugs" → the coach asks *"Did they transfer you to an officer?"* (its prediction).
+3. Tap **"Yes, transferred"** → **STOP alert** with an alarm: *"Courier companies do not transfer your call to the police."*
+4. Type: *"you are under digital arrest, do not tell your family"* → the coach quotes the words it noticed and the radar jumps to stage 5.
+5. Tap **What do I do now?** → full report, WhatsApp to family, call 112.
+6. Back home → **Practice** → play one round as the "victim" and get instant feedback.
+
+## How this meets the judging criteria
+
+| Criterion | Where to look |
+|---|---|
+| **Problem alignment** | One stage (Hook), one scam (digital arrest), deep coverage: before (practice), during (coach + radar), through family (helper + WhatsApp) |
+| **Smart, dynamic assistant** | `nextQuestion()` picks each question from the engine's current stage; predictions and STOP alerts update live (`src/engine/coach.ts`, `src/engine/radar.ts`) |
+| **Security** | Server-only key, redaction before AI, enum-constrained output, zod validation, quote check, helmet, rate limit, size limits (`server/`) |
+| **Testing** | `npm test`: engine, server, coach, practice, Vercel entry, evaluation vs a naive baseline (`tests/`) |
+| **Accessibility** | 18 px base, 56 px targets, read aloud, `aria-live`, labelled controls, keyboard, reduced motion, never colour alone |
+| **Efficiency** | Rules run in the browser instantly; one small Gemini call only when text is typed; ~80 KB gzipped JS |
+| **Code quality** | Pure, typed engine separated from UI; data-driven script/facts; small dependency set |
+
 ---
 
 ## Chosen vertical
@@ -63,15 +110,15 @@ Inputs: chips the user taps + optional free text
 
 ## How the solution works
 
-1. **Home**: "I am on a call right now" or "I am checking for someone else" (helper mode). Reassurance: you can put the caller on hold; the app never asks for OTP/PIN; nothing is saved.
+1. **Home**: a big **On a call? Check now** button, cards for *Check for family* (helper mode), *Practice* and *Checklist*, a live radar playing an example call, and one-tap help (family, 112, 1930). Reassurance: you can put the caller on hold; the app never asks for OTP/PIN; nothing is saved.
 2. **Adaptive Radar Coach** (`src/engine/coach.ts`, `src/components/Coach.tsx`): instead of a long form, the coach asks **one question at a time, and each question is the scammer's predicted next move**. After "a parcel has drugs" it asks "did they transfer you to an officer?". If the user says "not yet", the coach warns ahead ("if they transfer you to police, that is the scam"). The question is chosen from the engine's current stage (`nextQuestion`), so the conversation adapts to the user's context and skips what is already known.
    - A **live radar** (`LiveRadar.tsx`) lights up the 6 script stages as answers come in, with a danger meter and "Next they will try: …" updating instantly.
    - The moment a contradiction appears (e.g. courier → "police" hand-off), a **STOP alert** interrupts with the fact and the exit line.
    - Free text ("type what the caller said") goes through Gemini + rules, and the coach replies with what it noticed, quoting the caller's own words.
    - On wide screens a **simulated phone** shows the call transcript as the radar reads it, with the caller's number and a note that caller ID can be faked: the radar judges the words, not the number. The home screen plays an example call so a first-time user sees how the scam unfolds.
    - A plain checklist is still available for users who prefer it.
-4. **Practice a scam call** (`src/engine/practice.ts`, `src/components/Practice.tsx`): a 2-minute rehearsal where the app plays the scammer through all 6 stages ("This is FedEx…", "I am transferring you to Inspector Sharma…", "You are under digital arrest…"). The user picks a reply; every choice gets feedback backed by the same cited facts, the radar shows how deep the scam has gone, and the user ends with a score and shareable rules. It builds the reflex *before* the real call, which matters most for elderly and first-time users.
-3. **Result**:
+3. **Practice a scam call** (`src/engine/practice.ts`, `src/components/Practice.tsx`): a 2-minute rehearsal where the app plays the scammer through all 6 stages ("This is FedEx…", "I am transferring you to Inspector Sharma…", "You are under digital arrest…"). The user picks a reply; every choice gets feedback backed by the same cited facts, the radar shows how deep the scam has gone, and the user ends with a score and shareable rules. It builds the reflex *before* the real call, which matters most for elderly and first-time users.
+4. **Result**:
    - Verdict banner (icon + words + colour, never colour alone).
    - **"What they will try next"**: the script's next stage, so the user can see the scam coming.
    - **The truth**: the fact that breaks the caller's story, with its source.
