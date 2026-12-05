@@ -5,6 +5,7 @@ import { SIGNALS } from '../engine/script';
 import type { StageNumber } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
 import { ReadAloud } from './ReadAloud';
+import { confetti, sounds } from '../celebrate';
 import type { CallLine } from './PhoneMock';
 import type { RadarResult } from '../engine/types';
 
@@ -39,12 +40,22 @@ export function Practice({ onDone, onUpdate }: Props) {
     if (picked) return;
     setPicked(r);
     setLines((l) => [...l, { who: 'you', text: r.text }]);
-    if (r.safe) setScore((s) => s + 1);
+    if (r.safe) {
+      setScore((s) => s + 1);
+      sounds.success();
+      confetti(50);
+    } else {
+      sounds.wrong();
+    }
   };
 
   const next = () => {
     setPicked(null);
     const n = turn + 1;
+    if (n >= PRACTICE.length && score >= PRACTICE.length - 2) {
+      confetti(220);
+      sounds.success();
+    }
     if (n < PRACTICE.length) setLines((l) => [...l, { who: 'caller', text: PRACTICE[n].scammer }]);
     setTurn(n);
     window.scrollTo(0, 0);

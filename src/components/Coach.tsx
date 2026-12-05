@@ -7,6 +7,7 @@ import { MAX_TEXT_LENGTH } from '../engine/text';
 import type { RadarResult } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
 import { ReadAloud } from './ReadAloud';
+import { sounds } from '../celebrate';
 import { CALLER_LINES, type CallLine } from './PhoneMock';
 
 interface Message {
@@ -91,7 +92,10 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
     const next = analyze(merged);
     setMessages((m) => [...m, ...userMessages, ...extra, ...reactions(result, next)]);
     setSignals(merged);
-    if (next.verdict === 'STOP' && result.verdict !== 'STOP') setStopOpen(true);
+    if (next.verdict === 'STOP' && result.verdict !== 'STOP') {
+      setStopOpen(true);
+      sounds.alarm();
+    }
   };
 
   const answer = (q: CoachQuestion, o: CoachOption) => {
