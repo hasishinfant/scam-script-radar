@@ -1,5 +1,5 @@
-import { analyze } from './radar';
-import type { StageNumber } from './types';
+import { analyze } from './radar.js';
+import type { StageNumber } from './types.js';
 
 export interface CoachOption {
   label: string;

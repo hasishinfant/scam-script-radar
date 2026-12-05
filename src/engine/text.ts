@@ -1,4 +1,4 @@
-import { SIGNALS } from './script';
+import { SIGNALS } from './script.js';
 
 /** Longest text the app accepts. Keeps requests small and bounded. */
 export const MAX_TEXT_LENGTH = 2000;

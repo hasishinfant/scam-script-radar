@@ -1,4 +1,4 @@
-import type { Fact, FactId, Signal, Stage, StageNumber } from './types';
+import type { Fact, FactId, Signal, Stage, StageNumber } from './types.js';
 
 /**
  * The digital-arrest scam script, as documented in I4C / MHA advisories and

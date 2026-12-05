@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
-import { SIGNALS, SIGNAL_IDS } from '../src/engine/script';
+import { SIGNALS, SIGNAL_IDS } from '../src/engine/script.js';
 
 export interface Extraction {
   signals: string[];

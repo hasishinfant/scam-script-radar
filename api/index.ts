@@ -1,5 +1,5 @@
-import { createApp } from '../server/app';
-import { createGeminiExtractor } from '../server/gemini';
+import { createApp } from '../server/app.js';
+import { createGeminiExtractor } from '../server/gemini.js';
 
 /**
  * Vercel serverless entry. The static site is served by Vercel from dist/;

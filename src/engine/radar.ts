@@ -1,5 +1,5 @@
-import { FACTS, SIGNALS, STAGES, getSignal } from './script';
-import type { Fact, FactId, RadarResult, Signal, StageNumber } from './types';
+import { FACTS, SIGNALS, STAGES, getSignal } from './script.js';
+import type { Fact, FactId, RadarResult, Signal, StageNumber } from './types.js';
 
 const NEED_INFO_PROMPT =
   'Tell us a little more: who do they say they are, and what are they asking you to do?';

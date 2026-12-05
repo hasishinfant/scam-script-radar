@@ -3,8 +3,8 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { z } from 'zod';
-import { MAX_TEXT_LENGTH, redactSensitive } from '../src/engine/text';
-import type { Extractor } from './gemini';
+import { MAX_TEXT_LENGTH, redactSensitive } from '../src/engine/text.js';
+import type { Extractor } from './gemini.js';
 
 const ExtractRequest = z.object({
   text: z.string().trim().min(1).max(MAX_TEXT_LENGTH),

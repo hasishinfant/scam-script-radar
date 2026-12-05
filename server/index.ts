@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp } from './app';
-import { createGeminiExtractor } from './gemini';
+import { createApp } from './app.js';
+import { createGeminiExtractor } from './gemini.js';
 
 const apiKey = process.env.GEMINI_API_KEY?.trim();
 const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest';

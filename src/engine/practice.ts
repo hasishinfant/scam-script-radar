@@ -1,5 +1,5 @@
-import { FACTS } from './script';
-import type { StageNumber } from './types';
+import { FACTS } from './script.js';
+import type { StageNumber } from './types.js';
 
 export interface PracticeReply {
   text: string;
