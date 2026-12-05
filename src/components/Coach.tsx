@@ -1,0 +1,268 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { checkCall, type CheckOutcome } from '../api';
+import { nextQuestion, type CoachOption, type CoachQuestion } from '../engine/coach';
+import { analyze } from '../engine/radar';
+import { getSignal, STAGES } from '../engine/script';
+import { MAX_TEXT_LENGTH } from '../engine/text';
+import type { RadarResult } from '../engine/types';
+import { LiveRadar } from './LiveRadar';
+
+interface Message {
+  id: number;
+  from: 'coach' | 'user';
+  tone?: 'warn' | 'fact' | 'stage';
+  text: string;
+  note?: string;
+}
+
+interface Props {
+  helperMode: boolean;
+  onReport: (outcome: CheckOutcome) => void;
+  onChecklist: () => void;
+}
+
+const pill =
+  'min-h-14 w-full rounded-2xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400';
+
+let nextId = 1;
+const msg = (m: Omit<Message, 'id'>): Message => ({ ...m, id: nextId++ });
+
+/** What changed between two radar results, said in the coach's voice. */
+function reactions(prev: RadarResult, next: RadarResult): Message[] {
+  const out: Message[] = [];
+  if (next.stage && next.stage !== prev.stage) {
+    out.push(
+      msg({
+        from: 'coach',
+        tone: 'stage',
+        text: `This is stage ${next.stage} of 6 of the scam: "${STAGES[next.stage].name}". ${STAGES[next.stage].meaning}`,
+      }),
+    );
+  }
+  const known = new Set(prev.facts.map((f) => f.id));
+  for (const f of next.facts) {
+    if (!known.has(f.id)) out.push(msg({ from: 'coach', tone: 'fact', text: f.text, note: `Source: ${f.source}` }));
+  }
+  return out;
+}
+
+export function Coach({ helperMode, onReport, onChecklist }: Props) {
+  const [signals, setSignals] = useState<string[]>([]);
+  const [asked, setAsked] = useState<string[]>([]);
+  const [quotes, setQuotes] = useState<string[]>([]);
+  const [mode, setMode] = useState<CheckOutcome['mode']>('taps');
+  const [stopOpen, setStopOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<Message[]>(() => [
+    msg({
+      from: 'coach',
+      text: helperMode
+        ? 'Hi, I am your Scam Radar. Tell me what the caller is saying to them. Tap the answers; it takes about 30 seconds.'
+        : 'Hi, I am your Scam Radar. You can put the caller on hold; real officers can wait. Tap the answers; it takes about 30 seconds.',
+    }),
+  ]);
+
+  const result = useMemo(() => analyze(signals), [signals]);
+  const question = useMemo(() => nextQuestion(signals, asked), [signals, asked]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const stopHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, question]);
+
+  useEffect(() => {
+    if (stopOpen) stopHeadingRef.current?.focus();
+  }, [stopOpen]);
+
+  /** Merge new signals, add the coach's reactions and open the STOP card when it first turns red. */
+  const apply = (added: string[], userMessages: Message[], extra: Message[] = []) => {
+    const merged = [...new Set([...signals, ...added])];
+    const next = analyze(merged);
+    setMessages((m) => [...m, ...userMessages, ...extra, ...reactions(result, next)]);
+    setSignals(merged);
+    if (next.verdict === 'STOP' && result.verdict !== 'STOP') setStopOpen(true);
+  };
+
+  const answer = (q: CoachQuestion, o: CoachOption) => {
+    setAsked((a) => [...a, q.id]);
+    const said = [msg({ from: 'coach', text: q.ask }), msg({ from: 'user', text: o.label })];
+    apply(o.signals, said, o.signals.length === 0 ? [msg({ from: 'coach', tone: 'warn', text: q.warnAhead })] : []);
+  };
+
+  const sendText = async (e: FormEvent) => {
+    e.preventDefault();
+    const said = text.trim();
+    if (!said || busy) return;
+    setBusy(true);
+    try {
+      const outcome = await checkCall([], said);
+      setMode(outcome.mode);
+      setQuotes((q) => [...new Set([...q, ...outcome.quotes])]);
+      const found = outcome.result.signalIds.filter((id) => !signals.includes(id));
+      const labels = found.map((id) => getSignal(id)?.label).filter(Boolean);
+      const how = outcome.mode === 'ai' ? 'Read with Google Gemini + rules.' : 'Read with built-in rules.';
+      const reply =
+        labels.length > 0
+          ? msg({
+              from: 'coach',
+              text: `I noticed: ${labels.join('; ')}.`,
+              note: [outcome.quotes.length ? `Their words: "${outcome.quotes.join('", "')}".` : '', how].filter(Boolean).join(' '),
+            })
+          : msg({ from: 'coach', text: 'I could not match that to the scam script. Try answering the questions below.', note: how });
+      apply(found, [msg({ from: 'user', text: said })], [reply]);
+      setText('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const report = () => onReport({ result, quotes, mode });
+  const isWarning = result.verdict === 'STOP' || result.verdict === 'CAUTION';
+
+  return (
+    <div className="space-y-4">
+      <div className="sticky top-0 z-10 -mx-4 border-b border-slate-800 bg-slate-950/95 px-4 py-3 backdrop-blur">
+        <LiveRadar result={result} compact />
+      </div>
+
+      <ol className="space-y-3" aria-label="Conversation with Scam Radar">
+        {messages.map((m) => (
+          <li key={m.id} className={`bubble-in flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div
+              className={`max-w-[88%] rounded-2xl px-4 py-3 text-lg leading-snug ${
+                m.from === 'user'
+                  ? 'rounded-br-sm bg-emerald-600 text-white'
+                  : m.tone === 'fact'
+                    ? 'rounded-bl-sm border-2 border-rose-500 bg-rose-950 text-rose-50'
+                    : m.tone === 'warn'
+                      ? 'rounded-bl-sm border-2 border-amber-400 bg-amber-950 text-amber-50'
+                      : m.tone === 'stage'
+                        ? 'rounded-bl-sm bg-indigo-950 text-indigo-50 ring-1 ring-indigo-500'
+                        : 'rounded-bl-sm bg-slate-800 text-slate-50'
+              }`}
+            >
+              {m.tone === 'fact' && <p className="text-sm font-bold uppercase tracking-wider text-rose-300">🚨 The truth</p>}
+              {m.tone === 'warn' && <p className="text-sm font-bold uppercase tracking-wider text-amber-300">👀 Watch for this next</p>}
+              {m.tone === 'stage' && <p className="text-sm font-bold uppercase tracking-wider text-indigo-300">📡 Radar update</p>}
+              <p>{m.text}</p>
+              {m.note && <p className="mt-1 text-sm opacity-80">{m.note}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {question ? (
+        <section aria-labelledby="coach-q" className="bubble-in rounded-3xl bg-slate-800 p-4 ring-1 ring-slate-700" key={question.id}>
+          <p className="text-sm font-bold uppercase tracking-wider text-emerald-300">Question · checking stage {question.stage} of 6</p>
+          <h2 id="coach-q" className="mt-1 text-xl font-bold text-white">
+            {question.ask}
+          </h2>
+          <div className="mt-3 grid gap-2">
+            {question.options.map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                onClick={() => answer(question, o)}
+                className={`${pill} ${
+                  o.signals.length === 0 || o.signals.includes('asked_nothing')
+                    ? 'border-2 border-slate-500 bg-transparent text-slate-200 hover:bg-slate-700'
+                    : 'bg-white text-slate-900 hover:bg-emerald-50'
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="bubble-in rounded-3xl bg-slate-800 p-4 text-lg text-white ring-1 ring-slate-700">
+          {isWarning ? 'I have seen enough. Here is what to do now.' : 'That is everything I need to ask.'}
+        </section>
+      )}
+
+      <form onSubmit={sendText} className="rounded-3xl bg-slate-900 p-4 ring-1 ring-slate-700">
+        <label htmlFor="said" className="block text-lg font-bold text-white">
+          Or type what the caller said
+        </label>
+        <p id="said-hint" className="text-base text-slate-400">
+          Do not type your OTP, PIN or account number.
+        </p>
+        <div className="mt-2 flex gap-2">
+          <input
+            id="said"
+            aria-describedby="said-hint"
+            value={text}
+            maxLength={MAX_TEXT_LENGTH}
+            onChange={(e) => setText(e.target.value)}
+            placeholder='e.g. "You are under digital arrest, do not tell anyone"'
+            className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 border-slate-600 bg-slate-950 px-4 text-lg text-white placeholder:text-slate-500 focus:border-emerald-400 focus-visible:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={busy || !text.trim()}
+            className="min-h-14 rounded-2xl bg-emerald-500 px-5 text-lg font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          >
+            {busy ? 'Reading…' : 'Send'}
+          </button>
+        </div>
+      </form>
+
+      <div className="grid gap-2 pb-4 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={report}
+          disabled={result.verdict === 'NEED_INFO'}
+          className="min-h-16 rounded-2xl bg-rose-600 px-5 text-xl font-bold text-white hover:bg-rose-500 disabled:bg-slate-700 disabled:text-slate-400 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+        >
+          What do I do now? →
+        </button>
+        <button
+          type="button"
+          onClick={onChecklist}
+          className="min-h-16 rounded-2xl border-2 border-slate-600 px-5 text-lg font-semibold text-slate-200 hover:bg-slate-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+        >
+          Prefer a checklist?
+        </button>
+      </div>
+      <div ref={bottomRef} />
+
+      {stopOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby="stop-title">
+          <div className="bubble-in w-full max-w-lg rounded-3xl bg-rose-700 p-6 text-white shadow-2xl ring-4 ring-rose-300">
+            <h2 id="stop-title" ref={stopHeadingRef} tabIndex={-1} className="text-3xl font-black leading-tight outline-none">
+              ✋ STOP. This is the "digital arrest" scam.
+            </h2>
+            <p className="mt-2 text-xl font-semibold">Hang up now. You are not in trouble.</p>
+            {result.facts[0] && (
+              <p className="mt-4 rounded-2xl bg-rose-900/60 p-4 text-lg">
+                <strong>The truth: </strong>
+                {result.facts[0].text}
+              </p>
+            )}
+            <p className="mt-4 text-lg">
+              <strong>Say this: </strong>“{result.sayThis}”
+            </p>
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={report}
+                className="min-h-14 rounded-2xl bg-white px-5 text-xl font-bold text-rose-800 hover:bg-rose-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Show me what to do + tell family
+              </button>
+              <button
+                type="button"
+                onClick={() => setStopOpen(false)}
+                className="min-h-14 rounded-2xl border-2 border-white px-5 text-lg font-semibold hover:bg-rose-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                Keep answering
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

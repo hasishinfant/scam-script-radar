@@ -6,11 +6,42 @@ html {
 
 body {
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: #f1f5f9;
+  background: #020617;
+}
+
+@keyframes radar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes radar-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.radar-sweep {
+  animation: radar-spin 3.2s linear infinite;
+}
+.radar-pulse {
+  animation: radar-pulse 1.2s ease-in-out infinite;
+}
+.bubble-in {
+  animation: bubble-in 0.35s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  .radar-sweep,
+  .radar-pulse,
+  .bubble-in {
+    animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }

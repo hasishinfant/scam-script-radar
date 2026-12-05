@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { checkCall, type CheckOutcome } from './api';
+import { Coach } from './components/Coach';
+import { LiveRadar } from './components/LiveRadar';
 import { RadarResult } from './components/RadarResult';
 import { SignalPicker } from './components/SignalPicker';
+import { analyze } from './engine/radar';
 import { MAX_TEXT_LENGTH } from './engine/text';
 
-type Screen = 'home' | 'check' | 'result';
+type Screen = 'home' | 'coach' | 'check' | 'result';
 
 const primaryButton =
-  'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:opacity-60';
+  'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-60';
+
+const IDLE = analyze([]);
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -16,11 +21,22 @@ export default function App() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<CheckOutcome | null>(null);
+  const [coachKey, setCoachKey] = useState(0);
+
+  const go = (s: Screen) => {
+    setScreen(s);
+    window.scrollTo(0, 0);
+  };
 
   const start = (helper: boolean) => {
     setHelperMode(helper);
-    setScreen('check');
-    window.scrollTo(0, 0);
+    setCoachKey((k) => k + 1);
+    go('coach');
+  };
+
+  const showReport = (o: CheckOutcome) => {
+    setOutcome(o);
+    go('result');
   };
 
   const toggle = (id: string) => {
@@ -35,46 +51,75 @@ export default function App() {
   const runCheck = async () => {
     setBusy(true);
     try {
-      setOutcome(await checkCall([...selected], text));
-      setScreen('result');
-      window.scrollTo(0, 0);
+      showReport(await checkCall([...selected], text));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="bg-slate-900 px-4 py-3 text-white">
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-800 bg-slate-950 px-4 py-3">
         <div className="mx-auto flex max-w-2xl items-center gap-2">
-          <img src="/favicon.svg" alt="" width={28} height={28} />
-          <span className="text-lg font-bold">Scam Script Radar</span>
+          <button
+            type="button"
+            onClick={() => go('home')}
+            className="flex items-center gap-2 rounded-lg focus-visible:outline-4 focus-visible:outline-emerald-400"
+          >
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span className="text-lg font-bold text-white">Scam Script Radar</span>
+          </button>
+          <a href="tel:1930" className="ml-auto rounded-full bg-rose-600 px-3 py-1 text-sm font-bold text-white">
+            Lost money? 1930
+          </a>
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-6">
         {screen === 'home' && (
-          <div className="space-y-6">
-            <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">
-              Is someone saying they are police, CBI or customs?
-            </h1>
-            <p className="text-xl text-slate-800">
-              Check in 30 seconds if it is the <strong>“digital arrest”</strong> scam, and see what the scammer will ask
-              for next.
-            </p>
+          <div className="space-y-7">
+            <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 p-6 ring-1 ring-slate-800">
+              <p className="text-sm font-bold uppercase tracking-widest text-emerald-300">Don’t judge the voice. Read the script.</p>
+              <h1 className="mt-2 text-3xl font-black leading-tight text-white sm:text-4xl">
+                Someone says they are police, CBI or customs?
+              </h1>
+              <p className="mt-3 text-xl text-slate-300">
+                AI can fake any face or voice. It can’t fake what a real officer would never ask. I’ll find which step of the
+                <strong className="text-white"> “digital arrest” scam</strong> you are in, and warn you what they will do next.
+              </p>
+              <div className="mt-6">
+                <LiveRadar result={IDLE} />
+              </div>
+            </div>
+
             <div className="space-y-3">
-              <button type="button" onClick={() => start(false)} className={`${primaryButton} bg-rose-700 text-white hover:bg-rose-800`}>
-                I am on a call right now
+              <button type="button" onClick={() => start(false)} className={`${primaryButton} bg-rose-600 text-white shadow-lg shadow-rose-900/50 hover:bg-rose-500`}>
+                📞 I am on a call right now
               </button>
               <button
                 type="button"
                 onClick={() => start(true)}
-                className={`${primaryButton} border-2 border-slate-900 bg-white text-slate-900 hover:bg-slate-50`}
+                className={`${primaryButton} border-2 border-slate-600 bg-slate-900 text-white hover:bg-slate-800`}
               >
-                I am checking for someone else
+                👵 I am checking for someone else
               </button>
             </div>
-            <ul className="space-y-2 rounded-2xl bg-white p-5 text-lg shadow-sm ring-1 ring-slate-200">
+
+            <ol className="grid gap-3 sm:grid-cols-3" aria-label="How it works">
+              {[
+                ['1', 'Answer 3–6 quick taps', 'Each question is the scammer’s predicted next move.'],
+                ['2', 'Watch the radar', 'See the scam stage light up live, from bait to money.'],
+                ['3', 'Get your exit line', 'The fact that breaks their story, what to say, and alert family.'],
+              ].map(([n, t, d]) => (
+                <li key={n} className="rounded-2xl bg-slate-900 p-4 ring-1 ring-slate-800">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 font-black text-slate-950">{n}</span>
+                  <p className="mt-2 font-bold text-white">{t}</p>
+                  <p className="text-base text-slate-400">{d}</p>
+                </li>
+              ))}
+            </ol>
+
+            <ul className="space-y-2 rounded-2xl bg-slate-900 p-5 text-lg text-slate-200 ring-1 ring-slate-800">
               <li>✔ You can put the caller on hold. Real officers can wait.</li>
               <li>✔ This app never asks for your OTP, PIN or bank details.</li>
               <li>✔ Nothing you type is saved.</li>
@@ -82,9 +127,13 @@ export default function App() {
           </div>
         )}
 
+        {screen === 'coach' && (
+          <Coach key={coachKey} helperMode={helperMode} onReport={showReport} onChecklist={() => go('check')} />
+        )}
+
         {screen === 'check' && (
           <form
-            className="space-y-6"
+            className="space-y-6 rounded-3xl bg-slate-100 p-4 text-slate-900"
             onSubmit={(e) => {
               e.preventDefault();
               void runCheck();
@@ -127,7 +176,14 @@ export default function App() {
         )}
 
         {screen === 'result' && outcome && (
-          <RadarResult outcome={outcome} helperMode={helperMode} onBack={() => setScreen('check')} />
+          <div className="space-y-4">
+            <div className="rounded-3xl bg-slate-900 p-4 ring-1 ring-slate-800">
+              <LiveRadar result={outcome.result} compact />
+            </div>
+            <div className="rounded-3xl bg-slate-100 p-4 text-slate-900">
+              <RadarResult outcome={outcome} helperMode={helperMode} onBack={() => start(helperMode)} />
+            </div>
+          </div>
         )}
       </main>
     </div>
