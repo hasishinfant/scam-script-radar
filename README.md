@@ -18,6 +18,114 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 
 ▶️ **[Watch the full 40-second demo video](https://github.com/hasishinfant/scam-script-radar/releases/download/v1.0/scam-script-radar-demo.mp4)** (with music) · or try it live at **https://scam-script-radar-app.vercel.app/**
 
+## Project overview
+
+### What it is
+
+Scam Script Radar is a web app for someone who is **on a frightening call right now** with a caller claiming to be police, CBI, ED, customs, TRAI or a courier. It is built around India's **"digital arrest" scam**. In about 30 seconds it shows:
+
+- whether the call matches the scam script,
+- **which of the 6 stages** the scam has reached,
+- **what the scammer will ask for next**,
+- the fact that proves the caller's story false, with its source,
+- the exact words to say before hanging up,
+- a one-tap WhatsApp message to warn family.
+
+The idea: **don't judge the voice, read the script.** Faces and voices can be faked with AI, but the scam always follows the same steps, so the app judges what the caller is *asking for*, not who they sound like.
+
+### The 6-stage scam script
+
+1. **The bait:** a parcel with drugs, a misused SIM or Aadhaar, a phone number about to be cut off, a bank KYC problem.
+2. **The fake officer:** "transferring you to Mumbai police / CBI".
+3. **The fake proof:** a video call, a uniform, an "arrest warrant" on WhatsApp.
+4. **The fear:** money laundering accusations, threats of arrest.
+5. **Cutting you off:** "you are under digital arrest", "don't hang up", "don't tell your family".
+6. **Taking your money:** a transfer to a "safe RBI account", OTPs, bank details, a screen-sharing app.
+
+Each stage carries a prediction of the next move. Some signals are giveaways on their own, because real agencies never do them: "digital arrest" does not exist in Indian law, police do not question people over video, and no agency asks for money or an OTP. These trigger an immediate **STOP**, and every such fact shows its official source.
+
+### What the user can do
+
+- **Radar Coach** (the main flow): a chat that asks one question at a time. Each question is about the stage the scam is predicted to reach next, so every question doubles as a warning; answering "no" tells the user what to watch for. A live radar lights up the stages, and a **STOP pop-up** appears the moment a giveaway shows up. Users can also type what the caller said.
+- **Helper mode:** the same check, for someone helping a parent or grandparent who is on the call.
+- **Checklist:** a plain "tap everything that is true" list, for people who prefer it.
+- **Report:** the verdict, what they will try next, the truth with sources, the words to say, buttons for a WhatsApp family alert, 112 and 1930, the stage track, questions to test the caller, and how to check officially.
+- **Practice a scam call:** the app plays the scammer, the user picks a reply, and each choice gets feedback and a score, building the right reflexes *before* a real call.
+- **Red Flag Catcher:** a 2D game. Caller lines fall from the sky; tap the scam lines before they reach "your savings" and let normal lines pass. Six levels (one per stage), 3 lives, streaks, a relaxed speed, and a fact shown after every mistake.
+- **Home:** a big "On a call? Check now" button, an example scam call playing on a phone mock-up, and one-tap help.
+
+### How it decides
+
+- A **fixed set of tested rules** (`src/engine/radar.ts`) makes every decision. The same input always gives the same answer, and every verdict can be explained. There are four verdicts: STOP, CAUTION, NO SIGNS and NEED MORE INFO.
+- **Inputs:**
+  - the answers the user taps;
+  - **keyword rules** for typed text, which recognise a request however it is worded ("he asked for my OTP") and ignore ones that did not happen ("they did not ask for the OTP");
+  - optionally, **Google Gemini**.
+- **Gemini's role is deliberately narrow.** It only reads typed text and returns which scam signals it sees, from a fixed list of allowed answers. It never decides the verdict. Every quote it returns is checked against the user's actual words, so the app never shows words that were not said.
+- The live demo currently runs on the rules only, because no Gemini key is set on Vercel. Every screen works the same; adding `GEMINI_API_KEY` in Vercel turns the AI reading on.
+
+### Privacy and security
+
+- The app never asks for an OTP, PIN, password or bank details.
+- OTP, account, card and phone numbers, emails and UPI IDs are **removed in the browser** before text is sent, and again on the server. Amounts such as "Rs 75000" are kept because they help the analysis.
+- No accounts and no database. Typed text is never logged or written to disk.
+- The only thing kept is a 10-minute in-memory cache of AI answers, looked up by a SHA-256 fingerprint of the text rather than the text itself.
+- The API key lives only on the server, never in the code or the browser.
+- **Hardening:**
+  - security headers on every page: Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, plus HTTPS-only (HSTS);
+  - a 4 KB request limit and a 2,000-character text limit;
+  - a rate limit of 30 requests per minute per IP;
+  - a 6-second AI timeout;
+  - every input is validated before use, and the AI is told to treat call text as untrusted.
+
+### Accessibility
+
+- **Read aloud** on questions, alerts, practice and advice, using the phone's own Indian-English voice, offline.
+- 18 px text, 56 px tap targets, high contrast.
+- Works with the keyboard and screen readers; the STOP pop-up keeps focus inside it.
+- Honours the reduced-motion setting.
+- Plain English with no security jargon, and warnings never rely on colour alone.
+
+### Speed and reliability
+
+- Only the home screen loads at first. The other screens download when opened, and the coach and report are fetched in the background right after the page loads.
+- Built files are cached for a year, while the page itself always loads fresh.
+- If a screen fails to load after a new deploy, the app reloads itself (at most once a minute). If that does not help, it shows a recovery screen with "call 1930" advice.
+- If the AI is down or not set up, the rules still give a full verdict.
+
+### Tech stack
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4.
+- **Backend:** Express 5 with helmet, express-rate-limit and zod; Google Gemini through `@google/genai`.
+- **Hosting:** Vercel, as a static site plus a serverless API. A Dockerfile is included for Cloud Run or any Node host.
+- **Tests:** Vitest and supertest, **83 tests** covering:
+  - the engine, keyword rules and redaction;
+  - the server (input checks, AI output checks, fallbacks, headers, 404s);
+  - coach logic, practice mode, the game rules and the error recovery.
+- **Evaluation:** 34 synthetic scenarios (scams in both the scammer's and the victim's words, normal calls, ambiguous calls and prompt-injection attempts). The rules get 34/34, against 12/34 for a naive scam-word detector. These are simulated results, not real-world accuracy.
+- **CI:** GitHub Actions runs the tests and the build on every push.
+
+### Honest limits
+
+- It cannot tell whether a voice or face is AI-generated. That is deliberate: it judges the request, not the voice.
+- It is built for the digital-arrest scam, not every kind of fraud.
+- Its advice is not proof. When in doubt, it always says to hang up and call an official number yourself.
+
+### Background
+
+Built solo for **PromptWars × Quad AI Bengaluru** (Hack2Skill and Google for Developers, 5 December 2026), theme *Fraud Shield: Fighting AI-Powered Scams*, targeting the Hook stage of the scam cycle. The submission scored **94.04 / 100 (rank 39)**:
+
+| Category | Score |
+|---|---:|
+| Problem statement alignment | 99 |
+| Security | 99 |
+| Testing | 98 |
+| Accessibility | 98 |
+| Code quality | 88 |
+| Efficiency | 80 |
+
+Since then the app has gained the Red Flag Catcher game, several rounds of audit fixes, and a cleanup.
+
 ## At a glance
 
 | | |
@@ -27,7 +135,7 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 | **Core idea** | Deepfakes can fake *who* is calling. They cannot fake *what a real officer would never ask*. The app checks the request, not the voice. |
 | **AI** | Google Gemini reads free text and maps it to known scam signals (enum-constrained JSON). Deterministic, tested rules make the decision. |
 | **Works without AI** | Yes. Taps and built-in rules give a full verdict offline. |
-| **Quality** | 61 automated tests, strict TypeScript, 0 known dependency vulnerabilities, no secrets in the repo |
+| **Quality** | 83 automated tests, strict TypeScript, 0 known dependency vulnerabilities, no secrets in the repo |
 
 ## Features
 
