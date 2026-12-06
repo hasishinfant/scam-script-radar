@@ -26,7 +26,8 @@ export function extractSignalsByKeyword(text: string): string[] {
 
 /**
  * Remove numbers that could be an OTP, account, card or phone number, plus
- * emails and UPI ids, before text leaves the device. Amounts written with a
+ * emails and UPI ids. Runs in the browser before text leaves the device, and
+ * again on the server before anything is sent to the AI. Amounts written with a
  * currency marker (Rs, INR, ₹) are kept because they help the analysis.
  */
 export function redactSensitive(text: string): string {

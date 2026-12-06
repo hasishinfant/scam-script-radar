@@ -70,6 +70,12 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
   ]);
 
   const result = useMemo(() => analyze(signals), [signals]);
+  /**
+   * The latest signals, updated at once. Gemini can take seconds to answer, and the
+   * user may tap answers meanwhile; merging from this ref (not from the render that
+   * started the request) makes sure no tapped answer is lost.
+   */
+  const signalsRef = useRef<string[]>([]);
   const question = useMemo(() => nextQuestion(signals, asked), [signals, asked]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const stopHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -88,11 +94,14 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
 
   /** Merge new signals, add the coach's reactions and open the STOP card when it first turns red. */
   const apply = (added: string[], userMessages: Message[], extra: Message[] = []) => {
-    const merged = [...new Set([...signals, ...added])];
+    const before = signalsRef.current;
+    const merged = [...new Set([...before, ...added])];
+    signalsRef.current = merged;
+    const prev = analyze(before);
     const next = analyze(merged);
-    setMessages((m) => [...m, ...userMessages, ...extra, ...reactions(result, next)]);
+    setMessages((m) => [...m, ...userMessages, ...extra, ...reactions(prev, next)]);
     setSignals(merged);
-    if (next.verdict === 'STOP' && result.verdict !== 'STOP') {
+    if (next.verdict === 'STOP' && prev.verdict !== 'STOP') {
       setStopOpen(true);
       sounds.alarm();
     }
@@ -100,7 +109,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
 
   const answer = (q: CoachQuestion, o: CoachOption) => {
     setAsked((a) => [...a, q.id]);
-    const heard = o.signals.filter((id) => CALLER_LINES[id] && !signals.includes(id)).map((id) => ({ who: 'caller' as const, text: CALLER_LINES[id] }));
+    const heard = o.signals.filter((id) => CALLER_LINES[id] && !signalsRef.current.includes(id)).map((id) => ({ who: 'caller' as const, text: CALLER_LINES[id] }));
     if (heard.length) setLines((l) => [...l, ...heard.slice(0, 1)]);
     const said = [msg({ from: 'coach', text: q.ask }), msg({ from: 'user', text: o.label })];
     apply(o.signals, said, o.signals.length === 0 ? [msg({ from: 'coach', tone: 'warn', text: q.warnAhead })] : []);
@@ -115,7 +124,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
       const outcome = await checkCall([], said);
       setMode(outcome.mode);
       setQuotes((q) => [...new Set([...q, ...outcome.quotes])]);
-      const found = outcome.result.signalIds.filter((id) => !signals.includes(id));
+      const found = outcome.result.signalIds.filter((id) => !signalsRef.current.includes(id));
       const labels = found.map((id) => getSignal(id)?.label).filter(Boolean);
       const how = outcome.mode === 'ai' ? 'Read with Google Gemini + rules.' : 'Read with built-in rules.';
       const reply =

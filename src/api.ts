@@ -1,5 +1,5 @@
 import { analyze } from './engine/radar';
-import { extractSignalsByKeyword, MAX_TEXT_LENGTH } from './engine/text';
+import { extractSignalsByKeyword, MAX_TEXT_LENGTH, redactSensitive } from './engine/text';
 import type { RadarResult } from './engine/types';
 
 export interface CheckOutcome {
@@ -20,7 +20,8 @@ async function extractWithAi(text: string): Promise<ExtractResponse | null> {
     const res = await fetch('/api/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      // Remove OTP, account and phone numbers before the text leaves the device.
+      body: JSON.stringify({ text: redactSensitive(text) }),
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;

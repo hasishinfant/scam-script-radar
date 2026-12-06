@@ -140,11 +140,11 @@ Inputs: chips the user taps + optional free text
 ## Security and responsible AI
 
 - **API key stays on the server.** `GEMINI_API_KEY` is read only by the Express server from the environment (Cloud Run variable). It is never in frontend code or this repository. `.env` is git-ignored.
-- **Sensitive numbers are removed before AI.** OTP-like numbers, account, card and phone numbers, emails and UPI ids are redacted on the server before text is sent to Gemini (`redactSensitive`). Rupee amounts are kept.
+- **Sensitive numbers are removed before AI.** OTP-like numbers, account, card and phone numbers, emails and UPI ids are redacted in the browser before the text leaves the device, and again on the server before anything is sent to Gemini (`redactSensitive`). Rupee amounts are kept.
 - **Prompt-injection resistant.** User text is wrapped as untrusted data, the model can only return ids from a fixed enum, the output is validated with zod, unknown ids are dropped, and the verdict is decided by deterministic rules the model cannot change. Tested with injection scenarios.
 - **No hallucinated quotes.** A quote from the model is shown only if it literally appears in the user's text.
 - **Never asks for an OTP, PIN or bank details.** Nothing is logged or stored. No accounts, no database.
-- **Hardening:** helmet security headers, 4 KB body limit, 2,000-character text limit, rate limit (30 requests/min per IP), 6-second AI timeout.
+- **Hardening:** security headers on every page (Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, set in `vercel.json` and by helmet on the API), 4 KB body limit, 2,000-character text limit, rate limit (30 requests/min per IP), 6-second AI timeout.
 - **Advisory, honest output.** Never says a call is "safe"; abstains when information is missing; states that it cannot tell if a voice or face is real.
 
 ## Efficiency and resilience
