@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyze, buildFamilyMessage } from '../src/engine/radar';
 import { SIGNALS, STAGES } from '../src/engine/script';
 import { extractSignalsByKeyword, redactSensitive } from '../src/engine/text';
+import { SAFE_LINES, SCAM_LINES } from '../src/engine/game';
 
 describe('analyze', () => {
   it('asks for more information when nothing is selected', () => {
@@ -144,6 +145,19 @@ describe('keyword rules read requests, not mentions', () => {
     expect(extractSignalsByKeyword('They did not ask me to share the OTP')).toEqual([]);
     expect(extractSignalsByKeyword("Bank SMS: never share your OTP with anyone")).toEqual([]);
     expect(extractSignalsByKeyword("He didn't ask me to transfer money")).toEqual([]);
+  });
+
+  it('reads a request however the victim words it', () => {
+    expect(extractSignalsByKeyword('Bank told me never to share my PIN, but the officer asked for my PIN')).toContain('share_otp');
+    expect(extractSignalsByKeyword('Asked me to download AnyDesk app')).toContain('install_app');
+    expect(extractSignalsByKeyword('I told him I will not share any OTP')).toEqual([]);
+    expect(extractSignalsByKeyword('Bank told me never to share my PIN with anyone')).toEqual([]);
+    expect(extractSignalsByKeyword('I need to pay my electricity bill and install the bank app')).toEqual([]);
+  });
+
+  it('agrees with the game: its normal lines raise no warning, its scam lines are caught', () => {
+    for (const l of SAFE_LINES) expect(['NEED_INFO', 'LOW_RISK'], l.text).toContain(analyze(extractSignalsByKeyword(l.text)).verdict);
+    for (const l of SCAM_LINES) expect(extractSignalsByKeyword(l.text), l.text).toContain(l.id);
   });
 
   it('still catches the request itself', () => {

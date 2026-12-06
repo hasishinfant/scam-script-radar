@@ -18,17 +18,36 @@ const KEYWORD_PATTERNS = SIGNALS.filter((s) => s.keywords.length > 0).map((s) =>
 }));
 
 /** Text right before a match that turns it around: "never …", "do not …", "did not ask me to …". */
-const NEGATED = /(?:\b(?:not|never|nobody|no one)|n't)(?:\s+(?:ask|asked|asking|want|wanted|say|said|tell|told|request|requested)\b[^.!?,;]{0,20})?\s*$/;
+const NEGATED =
+  /(?:\b(?:not|never|nobody|no one)|n't)(?:\s+(?:ask|asked|asking|want|wanted|say|said|tell|told|request|requested|to|me|him|her|us|them|you|i|for|any|my|your|the|a|ever|again|will|would|should))*\s*$/;
+const NEGATION_WORD = /\b(?:not|never|nobody|no one)\b|n't/;
+
+const words = (list: string[]) => list.map((w) => escapeRegExp(w.toLowerCase())).join('|');
+
+/** "<asking word> … <thing>" within one clause, e.g. "he asked for my OTP". Group 1 is the words in between. */
+const REQUEST_PATTERNS = SIGNALS.filter((s) => s.asks).map((s) => ({
+  id: s.id,
+  pattern: new RegExp(`(?<![a-z])(?:${words(s.asks!.verbs)})(?![a-z])([^.!?;]{0,30}?)(?<![a-z])(?:${words(s.asks!.things)})(?![a-z])`, 'g'),
+}));
+
+const notNegated = (text: string, at: number, between = '') =>
+  !NEGATED.test(text.slice(Math.max(0, at - 40), at)) && !NEGATION_WORD.test(between);
 
 /**
- * Offline signal extraction by whole-word keyword match. Used on every check,
- * and as the only extractor when the AI service is unavailable.
+ * Offline signal extraction by whole-word keyword match, plus request patterns
+ * for the money / OTP / details / app signals. Used on every check, and as the
+ * only extractor when the AI service is unavailable.
  */
 export function extractSignalsByKeyword(text: string): string[] {
   const normalized = text.toLowerCase().replace(/[’`]/g, "'").slice(0, MAX_TEXT_LENGTH);
-  return KEYWORD_PATTERNS.filter(({ pattern, request }) =>
-    [...normalized.matchAll(pattern)].some((m) => !request || !NEGATED.test(normalized.slice(Math.max(0, m.index - 40), m.index))),
-  ).map(({ id }) => id);
+  const found = new Set<string>();
+  for (const { id, pattern, request } of KEYWORD_PATTERNS) {
+    if ([...normalized.matchAll(pattern)].some((m) => !request || notNegated(normalized, m.index))) found.add(id);
+  }
+  for (const { id, pattern } of REQUEST_PATTERNS) {
+    if ([...normalized.matchAll(pattern)].some((m) => notNegated(normalized, m.index, m[1]))) found.add(id);
+  }
+  return SIGNALS.filter((s) => found.has(s.id)).map((s) => s.id);
 }
 
 /**

@@ -88,6 +88,9 @@ export const FACTS: Record<FactId, Fact> = {
   },
 };
 
+/** Words a victim uses to describe being asked for something. */
+const ASKED = ['ask', 'asks', 'asked', 'asking', 'want', 'wants', 'wanted', 'need', 'needs', 'needed', 'demand', 'demands', 'demanded', 'give', 'share', 'tell', 'send', 'enter', 'read out', 'type'];
+
 /** Catalogue of signals, in display order. Ids are stable and used by Gemini's response schema. */
 export const SIGNALS: Signal[] = [
   // Stage 1: the bait
@@ -121,7 +124,7 @@ export const SIGNALS: Signal[] = [
     id: 'claims_authority',
     label: 'Says they are police, CBI, ED, customs, RBI or TRAI',
     stage: 2,
-    keywords: ['police', 'cbi', 'enforcement directorate', 'ed officer', 'customs', 'narcotics', 'ncb', 'cyber cell', 'crime branch', 'rbi officer', 'officer', 'inspector'],
+    keywords: ['police officer', 'from police', 'from the police', 'is police', 'am police', 'police here', 'police will', 'police department', 'mumbai police', 'delhi police', 'cyber police', 'cbi', 'enforcement directorate', 'ed officer', 'customs', 'narcotics', 'ncb', 'cyber cell', 'crime branch', 'rbi officer', 'officer', 'inspector'],
     authority: true,
   },
   {
@@ -175,7 +178,7 @@ export const SIGNALS: Signal[] = [
     id: 'stay_on_call',
     label: 'Tells you not to hang up or to keep the camera on',
     stage: 5,
-    keywords: ["don't hang up", 'do not hang up', "don't disconnect", 'do not disconnect', 'stay on the call', 'keep the camera'],
+    keywords: ["don't hang up", 'do not hang up', "don't disconnect", 'do not disconnect', 'stay on the call', 'keep the camera', 'keep camera on', 'keep your camera on'],
   },
   {
     id: 'keep_secret',
@@ -199,6 +202,10 @@ export const SIGNALS: Signal[] = [
       'send money', 'safe account', 'rbi account', 'verification account', 'secret account',
       'bail amount', 'pay a fine', 'pay the fine', 'pay a penalty', 'pay the penalty', 'break your fd', 'break your fixed deposit',
     ],
+    asks: {
+      verbs: [...ASKED, 'pay', 'transfer', 'move', 'deposit'],
+      things: ['fine', 'penalty', 'bail', 'savings', 'safe account', 'secure account', 'rbi', 'verification account', 'money', 'amount', 'funds', 'fd', 'fixed deposit', 'rupees', 'lakh', 'lakhs'],
+    },
     contradiction: 'no_agency_takes_money',
   },
   {
@@ -206,6 +213,7 @@ export const SIGNALS: Signal[] = [
     label: 'Asks for an OTP, PIN or password',
     stage: 6,
     keywords: ['share the otp', 'share your otp', 'share otp', 'tell me the otp', 'tell the otp', 'give the otp', 'give me the otp', 'send the otp', 'read the otp', 'read out the otp', 'what is the otp', 'share the o.t.p', 'share your pin', 'tell me your pin', 'enter your pin', 'enter your upi pin', 'your password', 'share the password', 'cvv'],
+    asks: { verbs: ASKED, things: ['otp', 'o.t.p', 'pin', 'password', 'cvv', 'one time password'] },
     contradiction: 'never_share_otp',
   },
   {
@@ -213,12 +221,14 @@ export const SIGNALS: Signal[] = [
     label: 'Asks for bank, Aadhaar or PAN details or your balance',
     stage: 6,
     keywords: ['account number', 'bank details', 'pan card', 'pan number', 'aadhaar number', 'tell me your balance', 'your account balance', 'how much balance', 'check your balance'],
+    asks: { verbs: ASKED, things: ['aadhaar', 'aadhar', 'pan', 'bank details', 'account details', 'account number', 'card number', 'card details', 'balance'] },
   },
   {
     id: 'install_app',
     label: 'Asks you to install an app or share your screen',
     stage: 6,
     keywords: ['anydesk', 'teamviewer', 'screen share', 'share your screen', 'install the app', 'install this app', 'install an app', 'download this app', 'apk'],
+    asks: { verbs: ['install', 'download'], things: ['anydesk', 'teamviewer', 'quicksupport', 'apk', 'this app', 'an app', 'their app', 'screen sharing'] },
     contradiction: 'no_screen_share',
   },
   // Stage 0: signs of a normal call

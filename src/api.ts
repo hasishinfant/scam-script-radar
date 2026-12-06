@@ -15,7 +15,7 @@ interface ExtractResponse {
   quotes: string[];
 }
 
-/** Set once the server says no AI key is configured (503), so later checks skip the request. */
+/** Set once our server says no AI key is configured, so later checks skip the request. */
 let aiDisabled = false;
 
 async function extractWithAi(text: string): Promise<ExtractResponse | null> {
@@ -28,9 +28,11 @@ async function extractWithAi(text: string): Promise<ExtractResponse | null> {
       body: JSON.stringify({ text: redactSensitive(text) }),
       signal: AbortSignal.timeout(8000),
     });
-    if (res.status === 503) aiDisabled = true;
+    const data = (await res.json().catch(() => ({}))) as Partial<ExtractResponse> & { error?: string };
+    // Our server answers 503 + ai_unavailable only when no key is set. A 503 from the
+    // hosting platform (a brief overload) has a different body and must not turn AI off.
+    if (res.status === 503 && data.error === 'ai_unavailable') aiDisabled = true;
     if (!res.ok) return null;
-    const data = (await res.json()) as Partial<ExtractResponse>;
     return {
       signals: Array.isArray(data.signals) ? data.signals.filter((s) => typeof s === 'string') : [],
       quotes: Array.isArray(data.quotes) ? data.quotes.filter((q) => typeof q === 'string') : [],

@@ -175,15 +175,15 @@ npm test
 - **Game tests** (`tests/game.test.ts`): every stage has scam lines, levels are built from the right stage, speed rises, catching/missing/false alarms/lives/level-clear/win/game-over rules, and a simulated perfect game is won with all lives.
 - **Practice tests** (`tests/practice.test.ts`): all 6 stages in order, exactly one safe reply per turn, safe replies never involve paying or sharing an OTP.
 - **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, only uses catalogue signals, and keeps answers tapped while the AI is still reading (`mergeSignals`).
-- **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching (requests, not mere mentions: "they did not ask for the OTP" is not a signal), redaction.
+- **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching (requests however they are worded, such as "he asked for my OTP", but not mere mentions: "they did not ask for the OTP" is not a signal), agreement with the game's normal and scam lines, redaction.
 - **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected), real 404 for missing `/assets` files.
 - **Error boundary test** (`tests/errorBoundary.test.ts`): a missing screen file after a deploy is recognised in Chrome, Safari and Firefox, so the app reloads instead of going blank.
-- **Evaluation** (`tests/eval.test.ts`): 27 synthetic scenarios (fraud, legitimate, ambiguous, prompt-injection, and normal messages that only mention an OTP, PIN, balance or parcel) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
+- **Evaluation** (`tests/eval.test.ts`): 34 synthetic scenarios (fraud in the scammer's words and in the victim's own words, legitimate calls, normal messages that only mention an OTP, PIN, balance or parcel, ambiguous and prompt-injection cases) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
 
 | Offline, synthetic scenarios | Correct | Missed scams | False alarms |
 |---|---:|---:|---:|
-| Scam Script Radar (rules only) | 27 / 27 | 0 | 0 |
-| Naive scam-word baseline | 10 / 27 | 14 | 3 |
+| Scam Script Radar (rules only) | 34 / 34 | 0 | 0 |
+| Naive scam-word baseline | 12 / 34 | 19 | 3 |
 
 > These are **simulated results** on scenarios written for this project from public descriptions of the scam. They are not real call transcripts and the scenarios were written by the same author as the rules, so they do not show real-world accuracy.
 

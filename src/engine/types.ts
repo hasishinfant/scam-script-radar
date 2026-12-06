@@ -26,6 +26,11 @@ export interface Signal {
   stage: StageNumber | 0;
   /** Lower-case phrases used by the offline keyword extractor. */
   keywords: string[];
+  /**
+   * A request, however it is worded: one of `verbs` followed within a few words
+   * by one of `things` ("he asked for my OTP", "wants me to give OTP").
+   */
+  asks?: { verbs: string[]; things: string[] };
   /** The caller is claiming to be (or hands over to) an authority. */
   authority?: boolean;
   /** Something a real agency never does, by itself proof of a scam pattern. */

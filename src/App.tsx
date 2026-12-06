@@ -92,7 +92,8 @@ export default function App() {
 
       <div className={`mx-auto px-4 py-6 ${showPhone ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10' : 'max-w-2xl'}`}>
       <main className="min-w-0 pb-24 lg:pb-0">
-        <ErrorBoundary key={screen} onHome={() => go('home')}>
+        {/* A fresh check (new coachKey) also clears a crash, even when the screen name stays "coach". */}
+        <ErrorBoundary key={`${screen}-${coachKey}`} onHome={() => go('home')}>
         <Suspense
           fallback={
             <p role="status" className="rounded-3xl bg-white p-6 text-center text-lg text-slate-600 shadow-sm ring-1 ring-slate-200">
