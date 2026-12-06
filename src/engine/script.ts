@@ -95,19 +95,19 @@ export const SIGNALS: Signal[] = [
     id: 'parcel_illegal',
     label: 'Says a parcel in your name has drugs or illegal items',
     stage: 1,
-    keywords: ['parcel', 'courier', 'fedex', 'package', 'consignment', 'drugs', 'mdma', 'contraband', 'passports'],
+    keywords: ['parcel in your name', 'parcel in my name', 'parcel has been seized', 'parcel was seized', 'illegal parcel', 'illegal items', 'illegal consignment', 'drugs', 'mdma', 'contraband', 'passports'],
   },
   {
     id: 'sim_aadhaar_misuse',
     label: 'Says your SIM, phone number or Aadhaar is being misused',
     stage: 1,
-    keywords: ['aadhaar', 'aadhar', 'sim card', 'your number is being used', 'misuse', 'illegal activities'],
+    keywords: ['your aadhaar', 'aadhaar is being', 'aadhaar was used', 'aadhaar has been', 'aadhar is being', 'aadhar was used', 'sim card in your name', 'sim card in my name', 'your number is being used', 'misused', 'misuse of your', 'illegal activities'],
   },
   {
     id: 'number_disconnect',
     label: 'Says your phone number will be cut off soon',
     stage: 1,
-    keywords: ['disconnected', 'number will be blocked', 'number will be suspended', 'within 2 hours', 'trai'],
+    keywords: ['will be disconnected', 'number will be blocked', 'number will be suspended', 'within 2 hours', 'trai'],
     contradiction: 'trai_never_disconnects',
   },
   {
@@ -142,33 +142,33 @@ export const SIGNALS: Signal[] = [
     id: 'shows_uniform',
     label: 'Shows a uniform, ID card or police station',
     stage: 3,
-    keywords: ['uniform', 'id card', 'police station', 'badge'],
+    keywords: ['uniform', 'badge', 'police id', 'showed his id', 'showed me his id', 'showed an id'],
   },
   {
     id: 'sends_documents',
     label: 'Sent an arrest warrant, FIR or court order',
     stage: 3,
-    keywords: ['warrant', 'fir', 'court order', 'supreme court', 'notice', 'case number'],
+    keywords: ['warrant', 'court order', 'legal notice', 'arrest notice', 'police notice', 'fir against', 'fir registered', 'fir number', 'case number'],
   },
   // Stage 4: the fear
   {
     id: 'accuses_crime',
     label: 'Says you are involved in money laundering, drugs or another crime',
     stage: 4,
-    keywords: ['money laundering', 'hawala', 'case registered', 'involved in', 'criminal case', 'terror', 'trafficking'],
+    keywords: ['money laundering', 'hawala', 'case registered', 'you are involved', 'your name is involved', 'involved in a case', 'criminal case', 'terror funding', 'terrorist funding', 'trafficking'],
   },
   {
     id: 'threatens_arrest',
     label: 'Threatens arrest, jail or police coming to your home',
     stage: 4,
-    keywords: ['arrest you', 'will be arrested', 'jail', 'police will come', 'non-bailable'],
+    keywords: ['arrest you', 'will be arrested', 'go to jail', 'sent to jail', 'put you in jail', 'police will come', 'non-bailable'],
   },
   // Stage 5: cutting you off
   {
     id: 'digital_arrest',
     label: 'Says you are under "digital arrest"',
     stage: 5,
-    keywords: ['digital arrest', 'digitally arrested', 'house arrest', 'under surveillance'],
+    keywords: ['digital arrest', 'digitally arrested', 'under surveillance'],
     contradiction: 'digital_arrest_not_real',
   },
   {
@@ -181,13 +181,13 @@ export const SIGNALS: Signal[] = [
     id: 'keep_secret',
     label: 'Tells you not to tell your family or anyone',
     stage: 5,
-    keywords: ["don't tell", 'do not tell', 'keep this secret', 'confidential', 'nobody should know', 'national secret'],
+    keywords: ["don't tell anyone", 'do not tell anyone', 'not to tell anyone', 'must not tell', "don't tell your family", 'do not tell your family', "don't tell my family", 'not tell my family', 'not tell your family', 'keep this secret', 'keep this confidential', 'keep it confidential', 'nobody should know', 'national secret'],
   },
   {
     id: 'stay_alone',
     label: 'Tells you to go to a room alone or lock the door',
     stage: 5,
-    keywords: ['lock the door', 'room alone', 'be alone', 'go to a room'],
+    keywords: ['lock the door', 'room alone', 'go to a room', 'stay alone', 'sit alone'],
   },
   // Stage 6: taking your money
   {
@@ -196,8 +196,8 @@ export const SIGNALS: Signal[] = [
     stage: 6,
     keywords: [
       'transfer money', 'transfer the money', 'transfer your money', 'transfer funds', 'transfer the amount',
-      'send money', 'rtgs', 'neft', 'safe account', 'rbi account', 'verification account', 'secret account',
-      'security deposit', 'bail amount', 'pay a fine', 'penalty', 'fixed deposit', 'break your fd', 'pay',
+      'send money', 'safe account', 'rbi account', 'verification account', 'secret account',
+      'bail amount', 'pay a fine', 'pay the fine', 'pay a penalty', 'pay the penalty', 'break your fd', 'break your fixed deposit',
     ],
     contradiction: 'no_agency_takes_money',
   },
@@ -205,20 +205,20 @@ export const SIGNALS: Signal[] = [
     id: 'share_otp',
     label: 'Asks for an OTP, PIN or password',
     stage: 6,
-    keywords: ['otp', 'pin', 'password', 'cvv', 'one time password'],
+    keywords: ['share the otp', 'share your otp', 'share otp', 'tell me the otp', 'tell the otp', 'give the otp', 'give me the otp', 'send the otp', 'read the otp', 'read out the otp', 'what is the otp', 'share the o.t.p', 'share your pin', 'tell me your pin', 'enter your pin', 'enter your upi pin', 'your password', 'share the password', 'cvv'],
     contradiction: 'never_share_otp',
   },
   {
     id: 'share_bank_details',
     label: 'Asks for bank, Aadhaar or PAN details or your balance',
     stage: 6,
-    keywords: ['account number', 'bank details', 'pan card', 'pan number', 'balance', 'aadhaar number'],
+    keywords: ['account number', 'bank details', 'pan card', 'pan number', 'aadhaar number', 'tell me your balance', 'your account balance', 'how much balance', 'check your balance'],
   },
   {
     id: 'install_app',
     label: 'Asks you to install an app or share your screen',
     stage: 6,
-    keywords: ['anydesk', 'teamviewer', 'screen share', 'share your screen', 'install', 'apk'],
+    keywords: ['anydesk', 'teamviewer', 'screen share', 'share your screen', 'install the app', 'install this app', 'install an app', 'download this app', 'apk'],
     contradiction: 'no_screen_share',
   },
   // Stage 0: signs of a normal call

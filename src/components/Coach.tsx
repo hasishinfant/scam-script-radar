@@ -80,6 +80,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
   const question = useMemo(() => nextQuestion(signals, asked), [signals, asked]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const stopHeadingRef = useRef<HTMLHeadingElement>(null);
+  const stopDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -89,8 +90,16 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
     onUpdate?.(result, lines);
   }, [result, lines, onUpdate]);
 
+  // Native modal dialog: keeps keyboard focus inside and closes on Escape.
   useEffect(() => {
-    if (stopOpen) stopHeadingRef.current?.focus();
+    const dialog = stopDialogRef.current;
+    if (!dialog) return;
+    if (stopOpen && !dialog.open) {
+      dialog.showModal();
+      stopHeadingRef.current?.focus();
+    } else if (!stopOpen && dialog.open) {
+      dialog.close();
+    }
   }, [stopOpen]);
 
   /** Save a merge, add the coach's reactions and open the STOP card when it first turns red. */
@@ -257,9 +266,14 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
       </div>
       <div ref={bottomRef} />
 
-      {stopOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby="stop-title">
-          <div className="bubble-in w-full max-w-lg rounded-3xl bg-rose-700 p-6 text-white shadow-2xl ring-4 ring-rose-300">
+      <dialog
+        ref={stopDialogRef}
+        role="alertdialog"
+        aria-labelledby="stop-title"
+        onClose={() => setStopOpen(false)}
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl bg-transparent p-0 backdrop:bg-black/70"
+      >
+          <div className="bubble-in w-full rounded-3xl bg-rose-700 p-6 text-white shadow-2xl ring-4 ring-rose-300">
             <h2 id="stop-title" ref={stopHeadingRef} tabIndex={-1} className="text-3xl font-black leading-tight outline-none">
               ✋ STOP. This is the "digital arrest" scam.
             </h2>
@@ -296,8 +310,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </dialog>
     </div>
   );
 }

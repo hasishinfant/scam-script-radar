@@ -80,7 +80,7 @@ export function createGeminiExtractor(apiKey: string, model: string): Extractor 
   };
 }
 
-export const DEFAULT_MODEL = 'gemini-flash-latest';
+const DEFAULT_MODEL = 'gemini-flash-latest';
 
 /**
  * Build the extractor from GEMINI_API_KEY / GEMINI_MODEL, or null when no key is

@@ -114,6 +114,48 @@ export const SCENARIOS: Scenario[] = [
     expectFlag: false,
   },
   {
+    name: 'OTP mentioned, not asked',
+    kind: 'legit',
+    text: 'They did not ask for any OTP or money.',
+    expectFlag: false,
+  },
+  {
+    name: 'Own OTP SMS',
+    kind: 'legit',
+    text: 'I got an OTP SMS for my login, nobody asked for it.',
+    expectFlag: false,
+  },
+  {
+    name: 'Real bank balance alert',
+    kind: 'legit',
+    text: 'Bank said my balance is low, call the number on the card.',
+    expectFlag: false,
+  },
+  {
+    name: 'Parcel at the gate',
+    kind: 'legit',
+    text: 'Amazon delivery man says my package is at the gate.',
+    expectFlag: false,
+  },
+  {
+    name: 'Told to keep PIN safe',
+    kind: 'legit',
+    text: 'My son told me never to share my PIN with anyone.',
+    expectFlag: false,
+  },
+  {
+    name: 'Paying a bill',
+    kind: 'legit',
+    text: 'I need to pay my electricity bill and install the bank app.',
+    expectFlag: false,
+  },
+  {
+    name: 'Dropped call',
+    kind: 'legit',
+    text: 'My call got disconnected twice today, the network is bad.',
+    expectFlag: false,
+  },
+  {
     name: 'Vague unknown caller',
     kind: 'ambiguous',
     text: 'Someone called me from an unknown number.',

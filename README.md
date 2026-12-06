@@ -143,7 +143,7 @@ Inputs: chips the user taps + optional free text
 - **Sensitive numbers are removed before AI.** OTP-like numbers, account, card and phone numbers, emails and UPI ids are redacted in the browser before the text leaves the device, and again on the server before anything is sent to Gemini (`redactSensitive`). Rupee amounts are kept.
 - **Prompt-injection resistant.** User text is wrapped as untrusted data, the model can only return ids from a fixed enum, the output is validated with zod, unknown ids are dropped, and the verdict is decided by deterministic rules the model cannot change. Tested with injection scenarios.
 - **No hallucinated quotes.** A quote from the model is shown only if it literally appears in the user's text.
-- **Never asks for an OTP, PIN or bank details.** Nothing is logged or stored. No accounts, no database.
+- **Never asks for an OTP, PIN or bank details.** User text is never logged or written to disk. No accounts, no database. The only thing kept is the server's in-memory cache of recent AI answers (up to 10 minutes, at most 200 entries): it is keyed by a SHA-256 fingerprint of the redacted text, and holds the signal ids plus the short quoted phrases shown back to the user.
 - **Hardening:** security headers on every page (Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, set in `vercel.json` and by helmet on the API), 4 KB body limit, 2,000-character text limit, rate limit (30 requests/min per IP), 6-second AI timeout.
 - **Advisory, honest output.** Never says a call is "safe"; abstains when information is missing; states that it cannot tell if a voice or face is real.
 
@@ -172,15 +172,16 @@ npm test
 
 - **Game tests** (`tests/game.test.ts`): every stage has scam lines, levels are built from the right stage, speed rises, catching/missing/false alarms/lives/level-clear/win/game-over rules, and a simulated perfect game is won with all lives.
 - **Practice tests** (`tests/practice.test.ts`): all 6 stages in order, exactly one safe reply per turn, safe replies never involve paying or sharing an OTP.
-- **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, and only uses catalogue signals.
-- **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching, redaction.
-- **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected).
-- **Evaluation** (`tests/eval.test.ts`): 20 synthetic scenarios (fraud, legitimate, ambiguous, prompt-injection) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
+- **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, only uses catalogue signals, and keeps answers tapped while the AI is still reading (`mergeSignals`).
+- **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching (requests, not mere mentions: "they did not ask for the OTP" is not a signal), redaction.
+- **Server tests** (`tests/server.test.ts`): validation, redaction before AI, 503/502 fallbacks, security headers, model-output validation (unknown ids dropped, invented quotes removed, malformed JSON rejected), real 404 for missing `/assets` files.
+- **Error boundary test** (`tests/errorBoundary.test.ts`): a missing screen file after a deploy is recognised in Chrome, Safari and Firefox, so the app reloads instead of going blank.
+- **Evaluation** (`tests/eval.test.ts`): 27 synthetic scenarios (fraud, legitimate, ambiguous, prompt-injection, and normal messages that only mention an OTP, PIN, balance or parcel) comparing the radar engine (keyword extraction only, no AI) against a naive scam-word detector:
 
 | Offline, synthetic scenarios | Correct | Missed scams | False alarms |
 |---|---:|---:|---:|
-| Scam Script Radar (rules only) | 20 / 20 | 0 | 0 |
-| Naive scam-word baseline | 5 / 20 | 14 | 1 |
+| Scam Script Radar (rules only) | 27 / 27 | 0 | 0 |
+| Naive scam-word baseline | 10 / 27 | 14 | 3 |
 
 > These are **simulated results** on scenarios written for this project from public descriptions of the scam. They are not real call transcripts and the scenarios were written by the same author as the rules, so they do not show real-world accuracy.
 

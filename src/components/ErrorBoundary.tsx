@@ -1,9 +1,11 @@
 import { Component, type ReactNode } from 'react';
 
-const RELOADED_KEY = 'ssr-reloaded-after-update';
+const RELOADED_AT_KEY = 'ssr-reloaded-after-update-at';
+/** Reload again only if the last automatic reload was longer ago than this, so a broken deploy cannot loop. */
+const RELOAD_COOLDOWN_MS = 60_000;
 
 /** True when a lazily loaded screen file could not be downloaded, usually because a newer version was deployed. */
-function isChunkLoadError(error: unknown): boolean {
+export function isChunkLoadError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading chunk/i.test(message);
 }
@@ -19,7 +21,8 @@ interface State {
 
 /**
  * Catches any crash inside a screen so the app never goes blank. If a screen's
- * file is missing after a new deploy, it reloads once to get the new version.
+ * file is missing after a new deploy, it reloads to get the new version (at most
+ * once a minute, so a broken deploy cannot cause a reload loop).
  */
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { failed: false };
@@ -30,8 +33,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     try {
-      if (isChunkLoadError(error) && !sessionStorage.getItem(RELOADED_KEY)) {
-        sessionStorage.setItem(RELOADED_KEY, '1');
+      const last = Number(sessionStorage.getItem(RELOADED_AT_KEY)) || 0;
+      if (isChunkLoadError(error) && Date.now() - last > RELOAD_COOLDOWN_MS) {
+        sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()));
         window.location.reload();
       }
     } catch {

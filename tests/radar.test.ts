@@ -138,3 +138,25 @@ describe('redactSensitive', () => {
     expect(redactSensitive('transfer ₹2,50,000 now')).toContain('2,50,000');
   });
 });
+
+describe('keyword rules read requests, not mentions', () => {
+  it('ignores a request that the user says did not happen', () => {
+    expect(extractSignalsByKeyword('They did not ask me to share the OTP')).toEqual([]);
+    expect(extractSignalsByKeyword("Bank SMS: never share your OTP with anyone")).toEqual([]);
+    expect(extractSignalsByKeyword("He didn't ask me to transfer money")).toEqual([]);
+  });
+
+  it('still catches the request itself', () => {
+    expect(extractSignalsByKeyword('Officer said share the OTP now')).toContain('share_otp');
+    expect(extractSignalsByKeyword('Do not panic, just transfer money to the safe account')).toContain('transfer_money');
+    expect(extractSignalsByKeyword('You must not tell your family')).toContain('keep_secret');
+  });
+});
+
+describe('redaction next to currency words', () => {
+  it('keeps amounts but removes a phone number written after "Rs"', () => {
+    expect(redactSensitive('they want Rs 75000 today')).toContain('75000');
+    expect(redactSensitive('Rs 98765 43210 is his number')).not.toContain('98765');
+  });
+});
+

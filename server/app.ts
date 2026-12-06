@@ -1,6 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 import { MAX_TEXT_LENGTH, redactSensitive } from '../src/engine/text.js';
@@ -23,7 +24,8 @@ export interface AppOptions {
 
 export function createApp({ extractor, staticDir }: AppOptions) {
   const app = express();
-  // Key: redacted text. Map keeps insertion order, so the first key is the oldest.
+  // Key: a SHA-256 fingerprint of the redacted text, so the words themselves are never kept.
+  // Map keeps insertion order, so the first key is the oldest.
   const cache = new Map<string, { at: number; value: Extraction }>();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -48,16 +50,17 @@ export function createApp({ extractor, staticDir }: AppOptions) {
         return;
       }
       try {
-        // Sensitive numbers never leave our server. User text is not logged or stored.
+        // Sensitive numbers never leave our server. User text is never logged or written to disk.
         const text = redactSensitive(body.data.text);
-        const hit = cache.get(text);
+        const key = createHash('sha256').update(text).digest('hex');
+        const hit = cache.get(key);
         if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
           res.json({ ...hit.value, source: 'ai' });
           return;
         }
         const result = await extractor(text);
-        cache.delete(text);
-        cache.set(text, { at: Date.now(), value: result });
+        cache.delete(key);
+        cache.set(key, { at: Date.now(), value: result });
         if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
         res.json({ ...result, source: 'ai' });
       } catch {
