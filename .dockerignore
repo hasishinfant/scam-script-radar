@@ -5,5 +5,5 @@ dist
 coverage
 *.log
 vercel.json
-docs/
 dist-server
+docs/

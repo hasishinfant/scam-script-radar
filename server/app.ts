@@ -4,7 +4,11 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { z } from 'zod';
 import { MAX_TEXT_LENGTH, redactSensitive } from '../src/engine/text.js';
-import type { Extractor } from './gemini.js';
+import type { Extraction, Extractor } from './gemini.js';
+
+/** Identical text gets the same answer, so recent AI answers are reused instead of calling Gemini again. */
+const CACHE_TTL_MS = 10 * 60_000;
+const CACHE_MAX = 200;
 
 const ExtractRequest = z.object({
   text: z.string().trim().min(1).max(MAX_TEXT_LENGTH),
@@ -19,6 +23,8 @@ export interface AppOptions {
 
 export function createApp({ extractor, staticDir }: AppOptions) {
   const app = express();
+  // Key: redacted text. Map keeps insertion order, so the first key is the oldest.
+  const cache = new Map<string, { at: number; value: Extraction }>();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(helmet());
@@ -43,7 +49,16 @@ export function createApp({ extractor, staticDir }: AppOptions) {
       }
       try {
         // Sensitive numbers never leave our server. User text is not logged or stored.
-        const result = await extractor(redactSensitive(body.data.text));
+        const text = redactSensitive(body.data.text);
+        const hit = cache.get(text);
+        if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+          res.json({ ...hit.value, source: 'ai' });
+          return;
+        }
+        const result = await extractor(text);
+        cache.delete(text);
+        cache.set(text, { at: Date.now(), value: result });
+        if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
         res.json({ ...result, source: 'ai' });
       } catch {
         res.status(502).json({ error: 'ai_unavailable' });
@@ -52,8 +67,11 @@ export function createApp({ extractor, staticDir }: AppOptions) {
   );
 
   if (staticDir) {
+    // Files in /assets have a content hash in their name, so they can be cached for a year.
+    app.use('/assets', express.static(path.join(staticDir, 'assets'), { maxAge: '1y', immutable: true }));
     app.use(express.static(staticDir, { maxAge: '1h', index: false }));
     app.get(/^(?!\/api\/).*/, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(staticDir, 'index.html'));
     });
   }

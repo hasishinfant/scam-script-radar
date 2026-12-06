@@ -37,6 +37,23 @@ describe('POST /api/extract', () => {
     expect(res.body).toEqual({ error: 'ai_unavailable' });
   });
 
+  it('reuses the answer for identical text instead of calling the AI again', async () => {
+    const extractor = vi.fn().mockResolvedValue({ signals: ['digital_arrest'], quotes: [] });
+    const app = createApp({ extractor });
+    const first = await request(app).post('/api/extract').send({ text: 'You are under digital arrest' });
+    const second = await request(app).post('/api/extract').send({ text: 'You are under digital arrest' });
+    await request(app).post('/api/extract').send({ text: 'Something else entirely' });
+    expect(second.body).toEqual(first.body);
+    expect(extractor).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache failures', async () => {
+    const extractor = vi.fn().mockRejectedValueOnce(new Error('timeout')).mockResolvedValue({ signals: [], quotes: [] });
+    const app = createApp({ extractor });
+    expect((await request(app).post('/api/extract').send({ text: 'hello there' })).status).toBe(502);
+    expect((await request(app).post('/api/extract').send({ text: 'hello there' })).status).toBe(200);
+  });
+
   it('sets security headers', async () => {
     const res = await request(createApp({ extractor: null })).get('/api/health');
     expect(res.headers['x-content-type-options']).toBe('nosniff');

@@ -23,6 +23,10 @@ function segmentPath(i: number): string {
   return `M${x0},${y0} A${R_OUT},${R_OUT} 0 0 1 ${x1},${y1} L${x2},${y2} A${R_IN},${R_IN} 0 0 0 ${x3},${y3} Z`;
 }
 
+/** Ring geometry never changes, so it is computed once when the file loads. */
+const SEGMENTS = ORDER.map((n, i) => ({ n, d: segmentPath(i), label: polar((R_OUT + R_IN) / 2, i * 60 + 30) }));
+const SWEEP = `M${CX},${CY} L${CX},${CY - 96} A96,96 0 0 1 ${polar(96, 50).join(',')} Z`;
+
 const CENTRE: Record<RadarResult['verdict'], { word: string; fill: string; text: string }> = {
   STOP: { word: 'STOP', fill: '#be123c', text: '#fff' },
   CAUTION: { word: 'CAREFUL', fill: '#fbbf24', text: '#0f172a' },
@@ -66,14 +70,13 @@ export function LiveRadar({ result, compact = false }: Props) {
           </linearGradient>
         </defs>
         <circle cx={CX} cy={CY} r={98} fill="url(#radar-bg)" stroke="#334155" strokeWidth={2} />
-        {ORDER.map((n, i) => {
+        {SEGMENTS.map(({ n, d, label: [lx, ly] }) => {
           const seen = result.stagesSeen.includes(n);
           const current = result.stage === n;
           const fill = seen ? (n >= 4 ? '#e11d48' : '#f59e0b') : '#1e293b';
-          const [lx, ly] = polar((R_OUT + R_IN) / 2, i * 60 + 30);
           return (
             <g key={n} className={current ? 'radar-pulse' : undefined}>
-              <path d={segmentPath(i)} fill={fill} stroke={current ? '#fff' : '#0f172a'} strokeWidth={current ? 3 : 1} />
+              <path d={d} fill={fill} stroke={current ? '#fff' : '#0f172a'} strokeWidth={current ? 3 : 1} />
               <text x={lx} y={ly + 6} textAnchor="middle" fontSize={18} fontWeight={800} fill={seen ? '#fff' : '#64748b'}>
                 {n}
               </text>
@@ -81,7 +84,7 @@ export function LiveRadar({ result, compact = false }: Props) {
           );
         })}
         <g className="radar-sweep" style={{ transformOrigin: '100px 100px' }}>
-          <path d={`M${CX},${CY} L${CX},${CY - 96} A96,96 0 0 1 ${polar(96, 50).join(',')} Z`} fill="url(#sweep)" />
+          <path d={SWEEP} fill="url(#sweep)" />
         </g>
         <circle cx={CX} cy={CY} r={R_IN - 4} fill={centre.fill} />
         <text x={CX} y={CY + 5} textAnchor="middle" fontSize={centre.word.length > 6 ? 11 : 16} fontWeight={900} fill={centre.text}>

@@ -1,16 +1,25 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { CheckOutcome } from './api';
-import { Checklist } from './components/Checklist';
-import { Coach } from './components/Coach';
 import { Home } from './components/Home';
 import { LiveRadar } from './components/LiveRadar';
-import { Practice } from './components/Practice';
-import { RedFlagGame } from './components/RedFlagGame';
 import { PhoneMock, type CallLine } from './components/PhoneMock';
-import { RadarResult } from './components/RadarResult';
 import { SimpleAnalysis } from './components/SimpleAnalysis';
 import { analyze } from './engine/radar';
 import { useDemoCall } from './useDemoCall';
+
+/*
+ * Screens other than Home are split into their own files and downloaded only
+ * when opened, so the first page load stays small. The coach and the report are
+ * the urgent path for someone on a scam call, so they are fetched in the
+ * background right after the home screen appears.
+ */
+const loadCoach = () => import('./components/Coach');
+const loadReport = () => import('./components/RadarResult');
+const Coach = lazy(() => loadCoach().then((m) => ({ default: m.Coach })));
+const RadarResult = lazy(() => loadReport().then((m) => ({ default: m.RadarResult })));
+const Checklist = lazy(() => import('./components/Checklist').then((m) => ({ default: m.Checklist })));
+const Practice = lazy(() => import('./components/Practice').then((m) => ({ default: m.Practice })));
+const RedFlagGame = lazy(() => import('./components/RedFlagGame').then((m) => ({ default: m.RedFlagGame })));
 
 type Screen = 'home' | 'coach' | 'check' | 'result' | 'practice' | 'game';
 
@@ -26,6 +35,14 @@ export default function App() {
   const demo = useDemoCall(screen === 'home');
   const showPhone = screen === 'home' || screen === 'coach' || screen === 'practice';
   const phoneView = screen === 'home' ? demo : phone;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadCoach();
+      void loadReport();
+    }, 1200);
+    return () => clearTimeout(t);
+  }, []);
 
   const go = (s: Screen) => {
     setScreen(s);
@@ -73,6 +90,13 @@ export default function App() {
 
       <div className={`mx-auto px-4 py-6 ${showPhone ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10' : 'max-w-2xl'}`}>
       <main className="min-w-0 pb-24 lg:pb-0">
+        <Suspense
+          fallback={
+            <p role="status" className="rounded-3xl bg-white p-6 text-center text-lg text-slate-600 shadow-sm ring-1 ring-slate-200">
+              Loading…
+            </p>
+          }
+        >
         {screen === 'home' && (
           <Home demoResult={demo.result} onCheck={start} onOpen={(s) => (s === 'practice' ? startPractice() : go(s))} />
         )}
@@ -99,6 +123,7 @@ export default function App() {
             </div>
           </div>
         )}
+        </Suspense>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-4">

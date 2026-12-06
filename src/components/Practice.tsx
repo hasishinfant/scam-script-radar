@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PRACTICE, type PracticeReply } from '../engine/practice';
 import { analyze } from '../engine/radar';
 import { SIGNALS } from '../engine/script';
@@ -25,12 +25,12 @@ export function Practice({ onDone, onUpdate }: Props) {
   const feedbackRef = useRef<HTMLDivElement>(null);
   const finished = turn >= PRACTICE.length;
   const current = PRACTICE[Math.min(turn, PRACTICE.length - 1)];
-  const radar = analyze(stageSignals(finished ? 6 : current.stage));
+  const radarStage = finished ? 6 : current.stage;
+  const radar = useMemo(() => analyze(stageSignals(radarStage)), [radarStage]);
 
-  const radarKey = radar.stage;
   useEffect(() => {
-    onUpdate?.(analyze(stageSignals(finished ? 6 : current.stage)), lines);
-  }, [radarKey, finished, lines, onUpdate]);
+    onUpdate?.(radar, lines);
+  }, [radar, lines, onUpdate]);
 
   useEffect(() => {
     if (picked) feedbackRef.current?.focus();

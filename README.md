@@ -12,9 +12,9 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 
 ## 🎬 Demo
 
-[![Scam Script Radar demo: the radar lights up stage by stage, a STOP alert appears, and practice mode ends in confetti](docs/demo-preview.gif)](docs/demo.mp4)
+[![Scam Script Radar demo: the radar lights up stage by stage, a STOP alert appears, and practice mode ends in confetti](docs/demo-preview.gif)](https://github.com/hasishinfant/scam-script-radar/releases/download/v1.0/scam-script-radar-demo.mp4)
 
-▶️ **[Watch the full 40-second demo video](docs/demo.mp4)** (with music) · or try it live at **https://scam-script-radar-app.vercel.app/**
+▶️ **[Watch the full 40-second demo video](https://github.com/hasishinfant/scam-script-radar/releases/download/v1.0/scam-script-radar-demo.mp4)** (with music) · or try it live at **https://scam-script-radar-app.vercel.app/**
 
 ## At a glance
 
@@ -59,7 +59,7 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 | **Security** | Server-only key, redaction before AI, enum-constrained output, zod validation, quote check, helmet, rate limit, size limits (`server/`) |
 | **Testing** | `npm test`: engine, server, coach, practice, Vercel entry, evaluation vs a naive baseline (`tests/`) |
 | **Accessibility** | 18 px base, 56 px targets, read aloud, `aria-live`, labelled controls, keyboard, reduced motion, never colour alone |
-| **Efficiency** | Rules run in the browser instantly; one small Gemini call only when text is typed; ~80 KB gzipped JS |
+| **Efficiency** | Rules run in the browser instantly; screens lazy-loaded; one Gemini call only when text is typed, cached for repeats; hashed assets cached for a year; server pre-bundled |
 | **Code quality** | Pure, typed engine separated from UI; data-driven script/facts; small dependency set |
 
 ---
@@ -152,6 +152,12 @@ Inputs: chips the user taps + optional free text
 - The engine runs in the browser: instant results from taps, no network needed.
 - Gemini (a Flash model) is called **once per check, and only when the user writes text**.
 - If Gemini is down, slow, out of quota or not configured, the app falls back to built-in keyword rules and still gives a verdict.
+- **Small first load:** only the home screen ships in the main bundle. The coach, report, checklist, practice and game are separate chunks loaded on demand (`React.lazy`); the coach and report are prefetched in the background right after the home screen appears, so the urgent path stays instant.
+- **AI answers are cached:** identical (redacted) text reuses the last answer for 10 minutes (bounded to 200 entries), so repeated checks never call Gemini twice.
+- **Long-lived browser caching:** built files have content hashes in their names and are served with `Cache-Control: immutable, max-age=1y`; the page itself is revalidated, so updates still arrive at once.
+- **No wasted work on re-render:** the radar's geometry is computed once; the example call and practice radar are memoised and only recompute when their step changes.
+- **Production server is plain Node:** the server is bundled to one ~10 KB file at build time (esbuild), so it starts without compiling TypeScript.
+- **Lean repo:** the demo video lives in a GitHub Release, not in the repository.
 - Tiny dependency footprint: React + Express, no database.
 
 ## Accessibility

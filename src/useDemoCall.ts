@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CALLER_LINES } from './engine/callerLines';
 import { analyze } from './engine/radar';
 import type { CallLine } from './components/PhoneMock';
@@ -13,9 +13,11 @@ export function useDemoCall(active: boolean) {
     const t = setInterval(() => setStep((n) => (n + 1) % (DEMO.length + 2)), 2600);
     return () => clearInterval(t);
   }, [active]);
-  const shown = DEMO.slice(0, Math.min(step, DEMO.length));
-  return {
-    result: analyze(shown),
-    lines: shown.map((id): CallLine => ({ who: 'caller', text: CALLER_LINES[id] })),
-  };
+  return useMemo(() => {
+    const shown = DEMO.slice(0, Math.min(step, DEMO.length));
+    return {
+      result: analyze(shown),
+      lines: shown.map((id): CallLine => ({ who: 'caller', text: CALLER_LINES[id] })),
+    };
+  }, [step]);
 }
