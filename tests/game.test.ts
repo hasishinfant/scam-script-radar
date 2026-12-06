@@ -15,6 +15,8 @@ import {
   type GameLine,
   type GameState,
 } from '../src/engine/game';
+import { CALLER_LINES } from '../src/engine/callerLines';
+import { SIGNALS } from '../src/engine/script';
 
 /** Deterministic random numbers so levels are reproducible in tests. */
 function seeded(seed = 42) {
@@ -38,6 +40,11 @@ describe('Red Flag Catcher content', () => {
     for (let stage = 1; stage <= 6; stage++) {
       expect(SCAM_LINES.filter((l) => l.stage === stage).length, `stage ${stage}`).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('uses the shared caller lines, and every scam signal has one', () => {
+    for (const l of SCAM_LINES) expect(l.text, l.id).toBe(CALLER_LINES[l.id]);
+    for (const sig of SIGNALS.filter((x) => x.stage > 0)) expect(CALLER_LINES[sig.id], sig.id).toBeTruthy();
   });
 
   it('explains every line, and ids are unique', () => {

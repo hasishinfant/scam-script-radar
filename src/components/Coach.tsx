@@ -8,7 +8,8 @@ import type { RadarResult } from '../engine/types';
 import { LiveRadar } from './LiveRadar';
 import { ReadAloud } from './ReadAloud';
 import { sounds } from '../celebrate';
-import { CALLER_LINES, type CallLine } from './PhoneMock';
+import type { CallLine } from './PhoneMock';
+import { CALLER_LINES } from '../engine/callerLines';
 
 interface Message {
   id: number;

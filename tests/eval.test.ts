@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baselineIsScam } from '../src/engine/baseline';
+import { baselineIsScam } from './eval/baseline';
 import { analyze } from '../src/engine/radar';
 import { extractSignalsByKeyword } from '../src/engine/text';
 import { SCENARIOS } from './eval/scenarios';

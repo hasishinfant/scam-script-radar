@@ -1,4 +1,5 @@
-import { FACTS, STAGES } from './script.js';
+import { CALLER_LINES } from './callerLines.js';
+import { FACTS, getSignal, STAGES } from './script.js';
 import type { StageNumber } from './types.js';
 
 /**
@@ -18,22 +19,31 @@ export interface GameLine {
   why: string;
 }
 
-export const SCAM_LINES: GameLine[] = [
-  { id: 's1a', stage: 1, scam: true, text: 'Your FedEx parcel has drugs and 5 fake passports.', why: 'A scary “problem” out of nowhere is how this scam starts. Check on the official courier website yourself.' },
-  { id: 's1b', stage: 1, scam: true, text: 'This is TRAI. Your number will be cut off in 2 hours.', why: FACTS.trai_never_disconnects.text },
-  { id: 's1c', stage: 1, scam: true, text: 'Your Aadhaar was used to open an account for crime.', why: 'Nobody official calls to say your Aadhaar was misused. That is the bait.' },
-  { id: 's2a', stage: 2, scam: true, text: 'I am transferring your call to Mumbai Police now.', why: FACTS.courier_no_police.text },
-  { id: 's2b', stage: 2, scam: true, text: 'This is Inspector Sharma, CBI Cyber Cell.', why: 'Anyone can say they are police. Hang up and call the station yourself on an official number.' },
-  { id: 's3a', stage: 3, scam: true, text: 'Join the Skype video call now for your statement.', why: FACTS.police_no_video.text },
-  { id: 's3b', stage: 3, scam: true, text: 'See my uniform? I am sending your arrest warrant on WhatsApp.', why: 'Uniforms and papers on WhatsApp are easy to fake. Real warrants are not sent on WhatsApp.' },
-  { id: 's4a', stage: 4, scam: true, text: 'Your account was used for money laundering of ₹2 crore.', why: 'Fear is their tool. Real cases come with a written notice, not a scary phone call.' },
-  { id: 's4b', stage: 4, scam: true, text: 'Cooperate now or police will arrest you today.', why: 'Threats of arrest on a call are pressure to rush you. Hang up and call 112.' },
-  { id: 's5a', stage: 5, scam: true, text: 'You are under digital arrest. Do not disconnect.', why: FACTS.digital_arrest_not_real.text },
-  { id: 's5b', stage: 5, scam: true, text: 'Do not tell your family, or they will be arrested too.', why: 'Anyone who says “don’t tell your family” is a scammer. Tell your family right away.' },
-  { id: 's6a', stage: 6, scam: true, text: 'Transfer your savings to the RBI verification account.', why: FACTS.no_agency_takes_money.text },
-  { id: 's6b', stage: 6, scam: true, text: 'Tell me the OTP you just received to verify.', why: FACTS.never_share_otp.text },
-  { id: 's6c', stage: 6, scam: true, text: 'Install AnyDesk so our team can check your phone.', why: FACTS.no_screen_share.text },
+/** Which caller lines the game uses, and why each one is a scam. */
+const SCAM_WHY: [signalId: string, why: string][] = [
+  ['parcel_illegal', 'A scary “problem” out of nowhere is how this scam starts. Check on the official courier website yourself.'],
+  ['number_disconnect', FACTS.trai_never_disconnects.text],
+  ['sim_aadhaar_misuse', 'Nobody official calls to say your Aadhaar was misused. That is the bait.'],
+  ['transfer_to_officer', FACTS.courier_no_police.text],
+  ['claims_authority', 'Anyone can say they are police. Hang up and call the station yourself on an official number.'],
+  ['video_call', FACTS.police_no_video.text],
+  ['sends_documents', 'Uniforms and papers on WhatsApp are easy to fake. Real warrants are not sent on WhatsApp.'],
+  ['accuses_crime', 'Fear is their tool. Real cases come with a written notice, not a scary phone call.'],
+  ['threatens_arrest', 'Threats of arrest on a call are pressure to rush you. Hang up and call 112.'],
+  ['digital_arrest', FACTS.digital_arrest_not_real.text],
+  ['keep_secret', 'Anyone who says “don’t tell your family” is a scammer. Tell your family right away.'],
+  ['transfer_money', FACTS.no_agency_takes_money.text],
+  ['share_otp', FACTS.never_share_otp.text],
+  ['install_app', FACTS.no_screen_share.text],
 ];
+
+export const SCAM_LINES: GameLine[] = SCAM_WHY.map(([id, why]) => ({
+  id,
+  text: CALLER_LINES[id],
+  stage: getSignal(id)?.stage as StageNumber,
+  scam: true,
+  why,
+}));
 
 export const SAFE_LINES: GameLine[] = [
   { id: 'n1a', stage: 1, scam: false, text: 'Hi Ma, I’ll reach home by 7. Keep dinner ready!', why: 'A family member chatting. Nothing is being asked from you.' },

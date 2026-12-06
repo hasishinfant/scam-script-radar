@@ -183,8 +183,8 @@ npm test
 ```bash
 npm install
 cp .env.example .env        # add your Gemini API key (optional: the app works without it)
-npm run build
-GEMINI_API_KEY=your-key npm start   # http://localhost:8080
+npm run build                        # builds the site and bundles the server to dist-server/
+GEMINI_API_KEY=your-key npm start    # plain Node, http://localhost:8080
 ```
 
 Development: `npm run dev:server` and `npm run dev` (Vite proxies `/api` to port 8080).
@@ -203,17 +203,21 @@ gcloud run deploy scam-script-radar --source . --region asia-south1 --allow-unau
 ## Project structure
 
 ```
-src/engine/script.ts   6-stage scam script, signal catalogue, facts with sources
-src/engine/radar.ts    deterministic decision engine + family message
-src/engine/text.ts     offline keyword extraction + sensitive-data redaction
-src/engine/baseline.ts naive detector used only for evaluation
-src/api.ts             combines taps, keyword rules and Gemini, then runs the engine
-src/engine/coach.ts    adaptive question picker (asks about the predicted next stage)
-src/engine/game.ts     Red Flag Catcher game rules (pure state machine)
-src/components/        RedFlagGame, Coach, LiveRadar, RadarResult, StageTrack, SignalPicker
-server/app.ts          Express app: /api/extract, security, static files
-server/gemini.ts       Gemini call with enum-constrained JSON + validation
-tests/                 unit, server and evaluation tests
+src/engine/script.ts       6-stage scam script, signal catalogue, facts with sources
+src/engine/radar.ts        deterministic decision engine + family message
+src/engine/coach.ts        adaptive question picker (asks about the predicted next stage)
+src/engine/callerLines.ts  what a scammer says for each signal (shared by phone view, coach and game)
+src/engine/game.ts         Red Flag Catcher game rules (pure state machine)
+src/engine/practice.ts     scripted practice call
+src/engine/text.ts         offline keyword extraction + sensitive-data redaction
+src/api.ts                 combines taps, keyword rules and Gemini, then runs the engine
+src/App.tsx                screen switching, header, bottom nav, phone side panel
+src/components/            Home, Coach, Checklist, Practice, RedFlagGame, LiveRadar, PhoneMock,
+                           SimpleAnalysis, RadarResult, StageTrack, SignalPicker, ReadAloud
+server/app.ts              Express app: /api/extract, security, static files
+server/gemini.ts           Gemini call with enum-constrained JSON + validation
+api/index.ts               Vercel serverless entry (reuses server/app.ts)
+tests/                     unit, server, client and evaluation tests (eval/baseline.ts = naive detector)
 ```
 
 ## Assumptions and limitations
