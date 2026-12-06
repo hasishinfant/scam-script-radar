@@ -10,6 +10,8 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 
 **Live demo:** https://scam-script-radar-app.vercel.app/ · **Code:** https://github.com/hasishinfant/scam-script-radar
 
+> The live demo currently runs on the built-in rules only (no Gemini key is set on Vercel). Every screen works the same; typed text is read by the keyword rules. Add `GEMINI_API_KEY` in Vercel and redeploy to turn the AI reading on.
+
 ## 🎬 Demo
 
 [![Scam Script Radar demo: the radar lights up stage by stage, a STOP alert appears, and practice mode ends in confetti](docs/demo-preview.gif)](https://github.com/hasishinfant/scam-script-radar/releases/download/v1.0/scam-script-radar-demo.mp4)

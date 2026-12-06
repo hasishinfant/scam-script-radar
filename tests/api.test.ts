@@ -20,6 +20,17 @@ describe('checkCall (browser side)', () => {
     expect(out.result.verdict).toBe('STOP');
   });
 
+  it('stops asking the server once it says no AI is configured', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"error":"ai_unavailable"}', { status: 503 }));
+    vi.stubGlobal('fetch', fetchMock);
+    vi.resetModules();
+    const fresh = await import('../src/api');
+    await fresh.checkCall([], 'They said I am under digital arrest');
+    const out = await fresh.checkCall([], 'They want me to transfer money to a safe account');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(out.result.verdict).toBe('STOP');
+  });
+
   it('does not call the AI when only taps are given', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

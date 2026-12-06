@@ -15,7 +15,11 @@ interface ExtractResponse {
   quotes: string[];
 }
 
+/** Set once the server says no AI key is configured (503), so later checks skip the request. */
+let aiDisabled = false;
+
 async function extractWithAi(text: string): Promise<ExtractResponse | null> {
+  if (aiDisabled) return null;
   try {
     const res = await fetch('/api/extract', {
       method: 'POST',
@@ -24,6 +28,7 @@ async function extractWithAi(text: string): Promise<ExtractResponse | null> {
       body: JSON.stringify({ text: redactSensitive(text) }),
       signal: AbortSignal.timeout(8000),
     });
+    if (res.status === 503) aiDisabled = true;
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<ExtractResponse>;
     return {
