@@ -8,7 +8,11 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 
 **Live demo:** https://scam-script-radar-app.vercel.app/ · **Code:** https://github.com/hasishinfant/scam-script-radar
 
-🎬 **Demo video (40 s):** [docs/demo.mp4](docs/demo.mp4)
+## 🎬 Demo
+
+[![Scam Script Radar demo: the radar lights up stage by stage, a STOP alert appears, and practice mode ends in confetti](docs/demo-preview.gif)](docs/demo.mp4)
+
+▶️ **[Watch the full 40-second demo video](docs/demo.mp4)** (with music) · or try it live at **https://scam-script-radar-app.vercel.app/**
 
 ## At a glance
 
