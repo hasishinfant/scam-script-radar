@@ -116,6 +116,12 @@ describe('extractSignalsByKeyword', () => {
 });
 
 describe('redactSensitive', () => {
+  it('still removes numbers that follow words ending in "rs" or "inr"', () => {
+    for (const text of ['He wanted my numbers 9876543210', 'I told the officers 482913', 'Call back in 2 hours 482913', 'Ask the Mrs 482913']) {
+      expect(redactSensitive(text), text).not.toMatch(/9876543210|482913/);
+    }
+  });
+
   it('removes OTPs, account numbers and phone numbers', () => {
     const out = redactSensitive('OTP is 482913, account 1234 5678 9012, call 98450-12345');
     expect(out).not.toMatch(/482913|1234|98450/);
@@ -128,6 +134,7 @@ describe('redactSensitive', () => {
 
   it('keeps rupee amounts that help the analysis', () => {
     expect(redactSensitive('transfer Rs 50000 now')).toContain('50000');
+    expect(redactSensitive('pay INR 75000')).toContain('75000');
     expect(redactSensitive('transfer ₹2,50,000 now')).toContain('2,50,000');
   });
 });

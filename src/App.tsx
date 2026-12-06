@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { CheckOutcome } from './api';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Home } from './components/Home';
 import { LiveRadar } from './components/LiveRadar';
 import { PhoneMock, type CallLine } from './components/PhoneMock';
@@ -38,8 +39,9 @@ export default function App() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      void loadCoach();
-      void loadReport();
+      // Warm-up only: if it fails, the screen tries again (and the error boundary helps) when opened.
+      loadCoach().catch(() => {});
+      loadReport().catch(() => {});
     }, 1200);
     return () => clearTimeout(t);
   }, []);
@@ -90,6 +92,7 @@ export default function App() {
 
       <div className={`mx-auto px-4 py-6 ${showPhone ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10' : 'max-w-2xl'}`}>
       <main className="min-w-0 pb-24 lg:pb-0">
+        <ErrorBoundary key={screen} onHome={() => go('home')}>
         <Suspense
           fallback={
             <p role="status" className="rounded-3xl bg-white p-6 text-center text-lg text-slate-600 shadow-sm ring-1 ring-slate-200">
@@ -124,6 +127,7 @@ export default function App() {
           </div>
         )}
         </Suspense>
+        </ErrorBoundary>
       </main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-4">

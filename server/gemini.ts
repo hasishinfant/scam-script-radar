@@ -79,3 +79,15 @@ export function createGeminiExtractor(apiKey: string, model: string): Extractor 
     }
   };
 }
+
+export const DEFAULT_MODEL = 'gemini-flash-latest';
+
+/**
+ * Build the extractor from GEMINI_API_KEY / GEMINI_MODEL, or null when no key is
+ * set (the app then runs on built-in rules). Shared by the Node server and Vercel.
+ */
+export function extractorFromEnv(env: NodeJS.ProcessEnv = process.env): Extractor | null {
+  const apiKey = env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return createGeminiExtractor(apiKey, env.GEMINI_MODEL?.trim() || DEFAULT_MODEL);
+}

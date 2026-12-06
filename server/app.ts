@@ -70,7 +70,8 @@ export function createApp({ extractor, staticDir }: AppOptions) {
     // Files in /assets have a content hash in their name, so they can be cached for a year.
     app.use('/assets', express.static(path.join(staticDir, 'assets'), { maxAge: '1y', immutable: true }));
     app.use(express.static(staticDir, { maxAge: '1h', index: false }));
-    app.get(/^(?!\/api\/).*/, (_req, res) => {
+    // Page routes only: a missing /api or /assets file must be a real 404, not the HTML page.
+    app.get(/^(?!\/(?:api|assets)\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(staticDir, 'index.html'));
     });

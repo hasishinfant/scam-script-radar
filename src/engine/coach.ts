@@ -1,5 +1,5 @@
 import { analyze } from './radar.js';
-import type { StageNumber } from './types.js';
+import type { RadarResult, StageNumber } from './types.js';
 
 export interface CoachOption {
   label: string;
@@ -111,4 +111,27 @@ export function nextQuestion(signalIds: Iterable<string>, askedIds: Iterable<str
   const stage = analyze(signalIds).stage ?? 0;
   if (stage >= 6) return null;
   return QUESTIONS.find((q) => q.stage > stage && !asked.has(q.id)) ?? null;
+}
+
+export interface SignalMerge {
+  merged: string[];
+  /** Only the ids that were not known before, in arrival order. */
+  added: string[];
+  prev: RadarResult;
+  next: RadarResult;
+  /** True only on the update that first turns the verdict to STOP (fires the alert once). */
+  turnedStop: boolean;
+}
+
+/**
+ * Add new signals to what the coach already knows. Always pass the latest list,
+ * not one captured before waiting for Gemini: the user may tap answers while
+ * the AI is reading, and those taps must be kept.
+ */
+export function mergeSignals(latest: readonly string[], incoming: readonly string[]): SignalMerge {
+  const added = [...new Set(incoming)].filter((id) => !latest.includes(id));
+  const merged = [...latest, ...added];
+  const prev = analyze(latest);
+  const next = analyze(merged);
+  return { merged, added, prev, next, turnedStop: next.verdict === 'STOP' && prev.verdict !== 'STOP' };
 }

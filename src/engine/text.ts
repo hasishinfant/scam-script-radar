@@ -33,5 +33,5 @@ export function extractSignalsByKeyword(text: string): string[] {
 export function redactSensitive(text: string): string {
   return text
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)*/g, '[id removed]')
-    .replace(/(?<!(?:₹|rs\.?|inr)\s?)(?<![\d,])\d(?:[\s-]?\d){3,}(?!\d)/gi, '[number removed]');
+    .replace(/(?<!(?:₹|\brs\.?|\binr)\s?)(?<![\d,])\d(?:[\s-]?\d){3,}(?!\d)/gi, '[number removed]');
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { checkCall, type CheckOutcome } from '../api';
-import { nextQuestion, type CoachOption, type CoachQuestion } from '../engine/coach';
+import { mergeSignals, nextQuestion, type CoachOption, type CoachQuestion, type SignalMerge } from '../engine/coach';
 import { analyze } from '../engine/radar';
 import { getSignal, STAGES } from '../engine/script';
 import { MAX_TEXT_LENGTH } from '../engine/text';
@@ -93,16 +93,12 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
     if (stopOpen) stopHeadingRef.current?.focus();
   }, [stopOpen]);
 
-  /** Merge new signals, add the coach's reactions and open the STOP card when it first turns red. */
-  const apply = (added: string[], userMessages: Message[], extra: Message[] = []) => {
-    const before = signalsRef.current;
-    const merged = [...new Set([...before, ...added])];
-    signalsRef.current = merged;
-    const prev = analyze(before);
-    const next = analyze(merged);
-    setMessages((m) => [...m, ...userMessages, ...extra, ...reactions(prev, next)]);
-    setSignals(merged);
-    if (next.verdict === 'STOP' && prev.verdict !== 'STOP') {
+  /** Save a merge, add the coach's reactions and open the STOP card when it first turns red. */
+  const commit = (m: SignalMerge, userMessages: Message[], extra: Message[] = []) => {
+    signalsRef.current = m.merged;
+    setMessages((list) => [...list, ...userMessages, ...extra, ...reactions(m.prev, m.next)]);
+    setSignals(m.merged);
+    if (m.turnedStop) {
       setStopOpen(true);
       sounds.alarm();
     }
@@ -113,7 +109,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
     const heard = o.signals.filter((id) => CALLER_LINES[id] && !signalsRef.current.includes(id)).map((id) => ({ who: 'caller' as const, text: CALLER_LINES[id] }));
     if (heard.length) setLines((l) => [...l, ...heard.slice(0, 1)]);
     const said = [msg({ from: 'coach', text: q.ask }), msg({ from: 'user', text: o.label })];
-    apply(o.signals, said, o.signals.length === 0 ? [msg({ from: 'coach', tone: 'warn', text: q.warnAhead })] : []);
+    commit(mergeSignals(signalsRef.current, o.signals), said, o.signals.length === 0 ? [msg({ from: 'coach', tone: 'warn', text: q.warnAhead })] : []);
   };
 
   const sendText = async (e: FormEvent) => {
@@ -125,8 +121,9 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
       const outcome = await checkCall([], said);
       setMode(outcome.mode);
       setQuotes((q) => [...new Set([...q, ...outcome.quotes])]);
-      const found = outcome.result.signalIds.filter((id) => !signalsRef.current.includes(id));
-      const labels = found.map((id) => getSignal(id)?.label).filter(Boolean);
+      // Merge onto the latest list (read after the await), so taps made meanwhile are kept.
+      const merge = mergeSignals(signalsRef.current, outcome.result.signalIds);
+      const labels = merge.added.map((id) => getSignal(id)?.label).filter(Boolean);
       const how = outcome.mode === 'ai' ? 'Read with Google Gemini + rules.' : 'Read with built-in rules.';
       const reply =
         labels.length > 0
@@ -136,7 +133,7 @@ export function Coach({ helperMode, onReport, onChecklist, onUpdate }: Props) {
               note: [outcome.quotes.length ? `Their words: "${outcome.quotes.join('", "')}".` : '', how].filter(Boolean).join(' '),
             })
           : msg({ from: 'coach', text: 'I could not match that to the scam script. Try answering the questions below.', note: how });
-      apply(found, [msg({ from: 'user', text: said })], [reply]);
+      commit(merge, [msg({ from: 'user', text: said })], [reply]);
       setLines((l) => [...l, { who: 'caller', text: said }]);
       setText('');
     } finally {

@@ -1,7 +1,10 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../server/app';
-import { validateModelOutput } from '../server/gemini';
+import { extractorFromEnv, validateModelOutput } from '../server/gemini';
 
 describe('POST /api/extract', () => {
   it('returns validated signals from the extractor', async () => {
@@ -80,5 +83,39 @@ describe('validateModelOutput', () => {
   it('throws on malformed model output so the client falls back to rules', () => {
     expect(() => validateModelOutput('not json', text)).toThrow();
     expect(() => validateModelOutput(JSON.stringify({ signals: 'all' }), text)).toThrow();
+  });
+});
+
+describe('static site', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ssr-static-'));
+  fs.mkdirSync(path.join(dir, 'assets'));
+  fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>app</title>');
+  fs.writeFileSync(path.join(dir, 'assets', 'app-abc123.js'), 'console.log(1)');
+  const app = createApp({ extractor: null, staticDir: dir });
+
+  it('serves the page for app routes, and never caches it', async () => {
+    const res = await request(app).get('/some/page');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-cache');
+  });
+
+  it('caches hashed build files for a year', async () => {
+    const res = await request(app).get('/assets/app-abc123.js');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toContain('immutable');
+  });
+
+  it('returns 404 for a missing build file instead of the HTML page', async () => {
+    const res = await request(app).get('/assets/Practice-OLDHASH.js');
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).not.toMatch(/html/);
+  });
+});
+
+describe('extractorFromEnv', () => {
+  it('is off without a key, and on with one', () => {
+    expect(extractorFromEnv({})).toBeNull();
+    expect(extractorFromEnv({ GEMINI_API_KEY: '   ' })).toBeNull();
+    expect(typeof extractorFromEnv({ GEMINI_API_KEY: 'test-key' })).toBe('function');
   });
 });
