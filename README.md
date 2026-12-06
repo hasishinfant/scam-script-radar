@@ -1,5 +1,7 @@
 # Scam Script Radar
 
+[![CI](https://github.com/hasishinfant/scam-script-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/hasishinfant/scam-script-radar/actions/workflows/ci.yml)
+
 **Don't judge the voice. Read the script.**
 
 Scam Script Radar helps a frightened person who is on a call with a fake "police", "CBI", "ED", "customs" or "courier" officer. In about 30 seconds it shows whether the call matches the **"digital arrest" scam script**, **which stage the scam has reached**, **what the scammer will ask for next**, the fact that disproves the caller's story, the exact words to say before hanging up, and a one-tap WhatsApp message to family.
