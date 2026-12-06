@@ -27,6 +27,11 @@ export const sounds = {
   alarm: () => [0, 0.25, 0.5].forEach((s, i) => tone(i % 2 ? 660 : 880, s, 0.22, 'square', 0.08)),
   /** Rising chime for a safe answer or a finished practice. */
   success: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.25)),
+  /** Quick bright pop for catching a red flag in the game. */
+  pop: () => {
+    tone(880, 0, 0.1, 'triangle', 0.1);
+    tone(1320, 0.05, 0.12, 'triangle', 0.08);
+  },
   /** Low buzz for a risky answer. */
   wrong: () => tone(180, 0, 0.3, 'sawtooth', 0.07),
 };

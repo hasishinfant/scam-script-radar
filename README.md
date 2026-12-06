@@ -25,7 +25,7 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 | **Core idea** | Deepfakes can fake *who* is calling. They cannot fake *what a real officer would never ask*. The app checks the request, not the voice. |
 | **AI** | Google Gemini reads free text and maps it to known scam signals (enum-constrained JSON). Deterministic, tested rules make the decision. |
 | **Works without AI** | Yes. Taps and built-in rules give a full verdict offline. |
-| **Quality** | 47 automated tests, strict TypeScript, 0 known dependency vulnerabilities, no secrets in the repo |
+| **Quality** | 61 automated tests, strict TypeScript, 0 known dependency vulnerabilities, no secrets in the repo |
 
 ## Features
 
@@ -36,6 +36,7 @@ Built for **PromptWars x Quad Bengaluru, 5 December 2026**, challenge *Fraud Shi
 | 🧭 | **Adaptive coach** | One simple question at a time; each question is the scammer's predicted next move (context-aware, not a fixed form) |
 | ✋ | **STOP alert** | Interrupts the moment a giveaway appears, with the fact that breaks the story and the exact words to say |
 | 📱 | **Phone view + simple analysis** | A simulated call screen and a five-line plain-English summary: is it a scam, what's happening, why it's fake, what's next, what to say |
+| 🎮 | **Red Flag Catcher (2D game)** | Caller lines fall from the sky; tap the scam red flags before they reach *your savings*, let normal lines pass. 6 levels = the 6 scam stages, 3 lives, streaks, relaxed speed, and every mistake teaches the real fact |
 | 🎭 | **Practice a scam call** | A 2-minute game where the app plays the scammer; builds the "hang up" reflex *before* a real call |
 | 👨‍👩‍👧 | **Family first** | Helper mode for checking a parent's call; one-tap WhatsApp alert; 112 and 1930 buttons |
 | 🔊 | **Read aloud** | Built-in speech in an Indian English voice, offline, for elderly and low-literacy users |
@@ -126,7 +127,8 @@ Inputs: chips the user taps + optional free text
    - On wide screens a **simulated phone** shows the call transcript as the radar reads it, with the caller's number and a note that caller ID can be faked: the radar judges the words, not the number. The home screen plays an example call so a first-time user sees how the scam unfolds.
    - A plain checklist is still available for users who prefer it.
 3. **Practice a scam call** (`src/engine/practice.ts`, `src/components/Practice.tsx`): a 2-minute rehearsal where the app plays the scammer through all 6 stages ("This is FedEx…", "I am transferring you to Inspector Sharma…", "You are under digital arrest…"). The user picks a reply; every choice gets feedback backed by the same cited facts, the radar shows how deep the scam has gone, and the user ends with a score and shareable rules. It builds the reflex *before* the real call, which matters most for elderly and first-time users.
-4. **Result**:
+4. **Red Flag Catcher** (`src/engine/game.ts`, `src/components/RedFlagGame.tsx`): a 2D arcade game. Caller lines drift down the screen in two lanes; tapping a scam line catches it (+10, streak bonus), letting a normal line land is fine (+5). A scam that reaches **your savings**, or a tap on a normal line, costs a life and pauses the game to explain why, with the same cited facts and Read aloud. Each level is one stage of the script (bait → fake officer → … → money), gets faster, and unlocks trickier normal lines (for example a real OTP SMS, or real police asking you to visit the station). The game logic is a pure state machine (`step`, `tap`, `resume`) driven by `requestAnimationFrame`, so it is fully unit-tested. Relaxed speed is on by default; the game pauses when the tab is hidden; animations respect reduced motion.
+5. **Result**:
    - Verdict banner (icon + words + colour, never colour alone).
    - **"What they will try next"**: the script's next stage, so the user can see the scam coming.
    - **The truth**: the fact that breaks the caller's story, with its source.
@@ -162,6 +164,7 @@ Inputs: chips the user taps + optional free text
 npm test
 ```
 
+- **Game tests** (`tests/game.test.ts`): every stage has scam lines, levels are built from the right stage, speed rises, catching/missing/false alarms/lives/level-clear/win/game-over rules, and a simulated perfect game is won with all lives.
 - **Practice tests** (`tests/practice.test.ts`): all 6 stages in order, exactly one safe reply per turn, safe replies never involve paying or sharing an OTP.
 - **Coach tests** (`tests/coach.test.ts`): the next question follows the predicted stage, skips ahead when the caller jumps stages, never repeats, stops at the money stage, and only uses catalogue signals.
 - **Engine tests** (`tests/radar.test.ts`): each verdict, stage detection, contradictions, order independence, family message, keyword matching, redaction.
@@ -206,7 +209,8 @@ src/engine/text.ts     offline keyword extraction + sensitive-data redaction
 src/engine/baseline.ts naive detector used only for evaluation
 src/api.ts             combines taps, keyword rules and Gemini, then runs the engine
 src/engine/coach.ts    adaptive question picker (asks about the predicted next stage)
-src/components/        Coach, LiveRadar, RadarResult, StageTrack, SignalPicker
+src/engine/game.ts     Red Flag Catcher game rules (pure state machine)
+src/components/        RedFlagGame, Coach, LiveRadar, RadarResult, StageTrack, SignalPicker
 server/app.ts          Express app: /api/extract, security, static files
 server/gemini.ts       Gemini call with enum-constrained JSON + validation
 tests/                 unit, server and evaluation tests

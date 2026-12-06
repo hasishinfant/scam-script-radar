@@ -43,12 +43,46 @@ body {
   animation: bubble-in 0.35s ease-out both;
 }
 
+@keyframes drift {
+  50% { transform: translateX(24px); }
+}
+@keyframes sway {
+  50% { transform: translateX(3px) rotate(0.6deg); }
+}
+@keyframes pop-up {
+  from { opacity: 1; transform: translateY(0) scale(0.8); }
+  to { opacity: 0; transform: translateY(-48px) scale(1.2); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+.cloud {
+  animation: drift 9s ease-in-out infinite;
+}
+.cloud-slow {
+  animation-duration: 14s;
+}
+.sway {
+  animation: sway 2.4s ease-in-out infinite;
+}
+.pop-up {
+  animation: pop-up 0.8s ease-out forwards;
+}
+.shake {
+  animation: shake 0.45s ease-in-out 2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   .radar-sweep,
   .radar-pulse,
   .radar-ring,
-  .bubble-in {
+  .bubble-in,
+  .cloud,
+  .sway,
+  .pop-up,
+  .shake {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;

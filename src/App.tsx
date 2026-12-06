@@ -3,6 +3,7 @@ import { checkCall, type CheckOutcome } from './api';
 import { Coach } from './components/Coach';
 import { LiveRadar } from './components/LiveRadar';
 import { Practice } from './components/Practice';
+import { RedFlagGame } from './components/RedFlagGame';
 import { CALLER_LINES, PhoneMock, type CallLine } from './components/PhoneMock';
 import { RadarResult } from './components/RadarResult';
 import { SimpleAnalysis } from './components/SimpleAnalysis';
@@ -10,7 +11,7 @@ import { SignalPicker } from './components/SignalPicker';
 import { analyze } from './engine/radar';
 import { MAX_TEXT_LENGTH } from './engine/text';
 
-type Screen = 'home' | 'coach' | 'check' | 'result' | 'practice';
+type Screen = 'home' | 'coach' | 'check' | 'result' | 'practice' | 'game';
 
 const primaryButton =
   'min-h-16 w-full rounded-2xl px-5 py-4 text-xl font-bold focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-60';
@@ -97,10 +98,14 @@ export default function App() {
             className="flex items-center gap-2 rounded-lg focus-visible:outline-4 focus-visible:outline-blue-500"
           >
             <img src="/favicon.svg" alt="" width={28} height={28} />
-            <span className="text-lg font-black text-slate-900">Scam Script Radar</span>
+            <span className="whitespace-nowrap text-lg font-black text-slate-900">Scam Script Radar</span>
           </button>
-          <a href="tel:1930" className="ml-auto rounded-full bg-rose-600 px-3 py-1 text-sm font-bold text-white">
-            Lost money? 1930
+          <a
+            href="tel:1930"
+            aria-label="Lost money? Call the cyber crime helpline 1930"
+            className="ml-auto whitespace-nowrap rounded-full bg-rose-600 px-3 py-1 text-sm font-bold text-white"
+          >
+            <span className="hidden sm:inline">Lost money? </span>📞 1930
           </a>
         </div>
       </header>
@@ -132,13 +137,14 @@ export default function App() {
 
             <section aria-labelledby="tools-heading">
               <h2 id="tools-heading" className="mb-3 text-lg font-bold text-slate-900">What would you like to do?</h2>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
+                  { icon: '🎮', title: 'Play', sub: 'Red Flag Catcher', on: () => go('game') },
                   { icon: '👵', title: 'Check for family', sub: 'Someone else’s call', on: () => start(true) },
                   {
                     icon: '🎭',
                     title: 'Practice',
-                    sub: '2-minute game',
+                    sub: '6-round quiz',
                     on: () => {
                       setPhone({ result: IDLE, lines: [] });
                       go('practice');
@@ -205,6 +211,8 @@ export default function App() {
           <Coach key={coachKey} helperMode={helperMode} onReport={showReport} onChecklist={() => go('check')} onUpdate={onUpdate} />
         )}
 
+        {screen === 'game' && <RedFlagGame onExit={() => go('home')} />}
+
         {screen === 'practice' && <Practice onDone={() => go('home')} onUpdate={onUpdate} />}
 
         {screen === 'check' && (
@@ -269,7 +277,7 @@ export default function App() {
               ['home', '🏠', 'Home', () => go('home')],
               ['coach', '📡', 'Check', () => start(false)],
               ['practice', '🎭', 'Practice', () => { setPhone({ result: IDLE, lines: [] }); go('practice'); }],
-              ['check', '📋', 'Checklist', () => go('check')],
+              ['game', '🎮', 'Play', () => go('game')],
             ] as const
           ).map(([id, icon, label, on]) => (
             <li key={id}>
