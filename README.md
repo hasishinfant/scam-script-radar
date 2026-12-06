@@ -193,6 +193,8 @@ Development: `npm run dev:server` and `npm run dev` (Vite proxies `/api` to port
 
 **Vercel (live):** import this GitHub repo on vercel.com. `vercel.json` builds the Vite site into `dist/` and serves `/api/*` from `api/index.ts`, a serverless function that reuses the same Express app. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in *Project → Settings → Environment Variables*. They are never in code.
 
+**Rate limit on Vercel:** the Express limiter keeps its count in memory, and each Vercel function instance has its own memory, so on Vercel the shared limit comes from a Firewall rule: *Project → Firewall → New Rule* · if *Request Path* equals `/api/extract` · then *Rate Limit*, fixed window 60 s, 30 requests, keyed by IP, action *Deny (429)*. The in-app limiter still protects single-server deployments (Cloud Run, `npm start`).
+
 **Google Cloud Run (alternative):** the `Dockerfile` runs the same app as one container:
 
 ```bash
